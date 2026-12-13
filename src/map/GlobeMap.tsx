@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MlMap } from 'maplibre-gl'
+// No build, o MapLibre procura o worker ao lado do próprio arquivo, que o Vite não copia.
+// Apontar para o arquivo emitido pelo Vite faz o mapa de fundo carregar no site publicado.
+import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+
+maplibregl.setWorkerUrl(mapWorkerUrl)
 import { radarStyle } from './style'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 
