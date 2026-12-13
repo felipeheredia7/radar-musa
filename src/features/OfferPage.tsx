@@ -1,48 +1,121 @@
 import { useEffect, useRef, useState } from 'react'
 import { appScenario } from '../data/scenarios'
-import { customerMessage, offerLine, type CampaignChannel } from '../engine/campaign'
+import { customerMessage, offerLine, type CampaignChannel, type SaleMode } from '../engine/campaign'
+import type { Business } from '../providers/types'
 import { useOps } from '../state/ops'
 import { ProductArt } from '../components/ProductArt'
 import { useModalFocus } from '../hooks/useModalFocus'
+import { supabase } from '../cloud/supabase'
+
+/** O que a página pública precisa de uma campanha; nada além disso sai do banco. */
+interface Offer {
+  campaignId: string
+  productId: string
+  saleMode: SaleMode
+  ref: string
+  status: 'ativa' | 'pausada'
+  channel: CampaignChannel
+  partnerName: string
+  sellerName: string
+  sellerPhone: string
+  stockUnits: number
+}
+
+/** Prévia dentro do app: a campanha está no aparelho da revendedora. */
+function useLocalOffer(token: string): Offer | null {
+  const campaign = useOps((s) => s.campaigns.find((c) => c.tokens.status === token || c.tokens.balcao === token))
+  const known = useOps((s) => s.known)
+  const stock = useOps((s) => s.stock)
+  const sellerName = useOps((s) => s.sellerName)
+  const sellerPhone = useOps((s) => s.sellerPhone)
+  const partner = campaign ? known[campaign.partnerId] : undefined
+  if (!campaign || !partner) return null
+  return {
+    campaignId: campaign.id,
+    productId: campaign.productId,
+    saleMode: campaign.saleMode,
+    ref: campaign.ref,
+    status: campaign.status,
+    channel: campaign.tokens.status === token ? 'status' : 'balcao',
+    partnerName: partner.name,
+    sellerName,
+    sellerPhone,
+    stockUnits: stock[campaign.productId] ?? 0,
+  }
+}
 
 /**
- * Oferta pública mínima /p/{token} (seção 5). Abre sem login, mostra só campos de oferta
- * e leva a cliente a iniciar a conversa com a origem identificada.
- * Na demonstração, o envio real pelo WhatsApp fica desativado.
+ * Oferta pública /p/{token}. Abre sem login no celular da cliente, mostra só campos de oferta
+ * e abre a conversa no WhatsApp da revendedora com a origem identificada.
  */
 export function OfferPage({ token, preview = false }: { token: string; preview?: boolean }) {
-  const campaign = useOps((s) => s.campaigns.find((c) => c.tokens.status === token || c.tokens.balcao === token))
-  const stock = useOps((s) => s.stock)
-  const sellerName = useOps((s) => s.sellerName.trim()) || 'a revendedora'
-  const sellerPhone = useOps((s) => s.sellerPhone)
-  const record = useOps((s) => s.record)
+  const local = useLocalOffer(token)
+  const [remote, setRemote] = useState<Offer | null | 'loading'>(local || !supabase ? null : 'loading')
   const [sent, setSent] = useState(false)
   const viewed = useRef(false)
+  const offer = local ?? (remote === 'loading' ? null : remote)
 
-  const scenario = appScenario
-  const product = campaign && scenario.products.find((p) => p.id === campaign.productId)
-  const known = useOps((s) => s.known)
-  const partner = campaign ? known[campaign.partnerId] : undefined
-  const channel: CampaignChannel | null = campaign ? (campaign.tokens.status === token ? 'status' : 'balcao') : null
-
-  // Visualização conta uma vez por abertura; a prévia de teste fica fora das métricas.
   useEffect(() => {
-    if (!campaign || viewed.current) return
-    viewed.current = true
-    record({
-      key: `view:${token}:${Date.now()}`,
-      accountId: campaign.accountId,
-      stage: 'view',
-      at: new Date().toISOString(),
-      productId: campaign.productId,
-      campaignId: campaign.id,
-      partnerId: campaign.partnerId,
-      channel,
-      isPreview: preview,
+    if (local || !supabase) return
+    let alive = true
+    void supabase.rpc('offer_by_token', { p_token: token }).then(({ data }) => {
+      const r = (data as Record<string, unknown>[] | null)?.[0]
+      if (!alive) return
+      setRemote(
+        r
+          ? {
+              campaignId: String(r.campaign_id),
+              productId: String(r.product_id),
+              saleMode: r.sale_mode as SaleMode,
+              ref: String(r.ref),
+              status: r.status as Offer['status'],
+              channel: r.channel as CampaignChannel,
+              partnerName: String(r.partner_name ?? ''),
+              sellerName: String(r.seller_name ?? ''),
+              sellerPhone: String(r.seller_phone ?? ''),
+              stockUnits: Number(r.stock_units ?? 0),
+            }
+          : null,
+      )
     })
-  }, [campaign, token, channel, preview, record])
+    return () => {
+      alive = false
+    }
+  }, [local, token])
 
-  if (!campaign || !product || !partner) {
+  // Visita e clique: na prévia contam no aparelho (marcados como prévia); na página pública, no banco.
+  const track = (stage: 'view' | 'click') => {
+    if (!offer) return
+    const key = `${stage}:${token}:${Date.now()}`
+    if (local) {
+      useOps.getState().record({
+        key,
+        accountId: useOps.getState().accountId,
+        stage,
+        at: new Date().toISOString(),
+        productId: offer.productId,
+        campaignId: offer.campaignId,
+        partnerId: useOps.getState().campaigns.find((c) => c.id === offer.campaignId)?.partnerId ?? null,
+        channel: offer.channel,
+        isPreview: preview,
+      })
+    } else if (supabase) {
+      void supabase.rpc('record_offer_event', { p_token: token, p_stage: stage, p_key: key, p_preview: preview })
+    }
+  }
+  const trackRef = useRef(track)
+  useEffect(() => {
+    trackRef.current = track
+  })
+  useEffect(() => {
+    if (!offer || viewed.current) return
+    viewed.current = true
+    trackRef.current('view')
+  }, [offer])
+
+  const product = offer && appScenario.products.find((p) => p.id === offer.productId)
+  if (remote === 'loading' && !local) return <main className="offer offer--missing" aria-busy="true" />
+  if (!offer || !product) {
     return (
       <main className="offer offer--missing">
         <h1>Oferta não encontrada</h1>
@@ -51,30 +124,22 @@ export function OfferPage({ token, preview = false }: { token: string; preview?:
     )
   }
 
-  const paused = campaign.status === 'pausada'
-  const { line, availability } = offerLine(product, campaign.saleMode, stock[product.id] ?? 0)
-  const message = customerMessage(product, partner, campaign.ref)
+  const sellerName = offer.sellerName.trim() || 'a revendedora'
+  const paused = offer.status === 'pausada'
+  const { line, availability } = offerLine(product, offer.saleMode, offer.stockUnits)
+  const message = customerMessage(product, { name: offer.partnerName } as Business, offer.ref)
+  const canChat = offer.sellerPhone.length >= 10
 
   const openWhatsApp = () => {
-    record({
-      key: `click:${token}:${Date.now()}`,
-      accountId: campaign.accountId,
-      stage: 'click',
-      at: new Date().toISOString(),
-      productId: campaign.productId,
-      campaignId: campaign.id,
-      partnerId: campaign.partnerId,
-      channel,
-      isPreview: preview,
-    })
+    track('click')
     setSent(true)
     // Abre a conversa real no WhatsApp da revendedora, com a mensagem e a referência da indicação.
-    if (sellerPhone.length >= 10) window.open(`https://wa.me/55${sellerPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+    if (canChat) window.open(`https://wa.me/55${offer.sellerPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
   }
 
   return (
     <main className="offer">
-      <p className="offer__eyebrow">Indicação de {partner.name}</p>
+      <p className="offer__eyebrow">Indicação de {offer.partnerName}</p>
       <div className="offer__art">
         {product.image ? (
           <img src={`${import.meta.env.BASE_URL}${product.image}`} alt={product.name} className="offer__photo" />
@@ -95,8 +160,9 @@ export function OfferPage({ token, preview = false }: { token: string; preview?:
           <p className="offer__chat-to">Mensagem pronta para {sellerName}</p>
           <p className="offer__bubble">{message}</p>
           <p className="offer__origin">
-            Origem identificada: {partner.name} · {channel === 'status' ? 'Status' : 'Balcão'} · Ref. {campaign.ref}
+            Origem identificada: {offer.partnerName} · {offer.channel === 'status' ? 'Status' : 'Balcão'} · Ref. {offer.ref}
           </p>
+          {!canChat && <p className="offer__origin">A vendedora ainda não cadastrou o WhatsApp. Envie a mensagem pelo contato que você já tem.</p>}
         </div>
       ) : (
         <button type="button" className="offer__cta" onClick={openWhatsApp}>

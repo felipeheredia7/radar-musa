@@ -499,7 +499,10 @@ export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onReset
                 districtNames={districtNames.length > 6 ? suggestedDistricts : districtNames}
                 next={next && next.district === district ? next : null}
                 onOpenTask={openTask}
-                onResolveRequest={(id) => useOps.getState().resolveRequest(id)}
+                onResolveRequest={(id, sold) => useOps.getState().closeRequest(id, sold)}
+                products={scenario.products}
+                allDistricts={districtNames}
+                onAddRequest={(pid, d, note) => useOps.getState().addRequest(pid, d, note)}
                 onPickDistrict={(d) => selectDistrict(d)}
                 onNext={onNext}
                 onWeekly={() => setWeekly(true)}

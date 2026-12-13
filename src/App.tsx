@@ -16,6 +16,8 @@ import { useOps } from './state/ops'
 import { loadDistricts, territoryCache } from './providers/territory'
 import { googleAdsMetrics, useLiveScenario } from './providers/googleAds'
 import { appScenario } from './data/scenarios'
+import { signOut } from './cloud/supabase'
+import { stopSync } from './cloud/sync'
 import type { AreaFeature, Municipality } from './providers/types'
 import { useRadar } from './state/store'
 import { useReducedMotion } from './hooks/useReducedMotion'
@@ -173,8 +175,10 @@ export default function App() {
     map.once('moveend', () => window.dispatchEvent(new Event('radar:refit')))
   }
 
-  // Limpar dados deste aparelho: volta ao estado inicial.
+  // Sair da conta: para a sincronização, limpa o aparelho e volta ao login.
   const resetDemo = () => {
+    stopSync()
+    void signOut()
     useOps.getState().reset()
     useLocal.getState().reset()
     useRadar.getState().resetDemo()

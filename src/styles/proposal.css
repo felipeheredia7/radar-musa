@@ -799,3 +799,29 @@ body:has(.offer-route) {
   color: var(--ivory);
   font-size: 1rem;
 }
+.new-request__form {
+  display: grid;
+  gap: var(--space-3);
+}
+.new-request__form label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ivory-72);
+}
+.new-request__form input,
+.new-request__form select {
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--hairline);
+  background: color-mix(in oklab, var(--obsidian) 55%, transparent);
+  color: var(--ivory);
+  font-size: 1rem;
+}
+.new-request__ok {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--gold);
+}

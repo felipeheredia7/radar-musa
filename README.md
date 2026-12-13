@@ -36,7 +36,8 @@ npm run lint
 
 ## Configuração
 
-Copie `.env.example` para `.env` e preencha as credenciais do Google Ads.
+Copie `.env.example` para `.env` e preencha as credenciais do Google Ads e o projeto do Supabase
+(`VITE_SUPABASE_URL` e a chave publicável `VITE_SUPABASE_PUBLISHABLE_KEY`).
 
 - `VITE_DEMO_BASE_URL` — endereço público usado no link e no QR (padrão: o endereço atual).
 - `GOOGLE_ADS_*` — buscas reais por produto e cidade. O servidor do Vite (dev e `preview`) e as funções da Vercel
@@ -55,8 +56,9 @@ Copie `.env.example` para `.env` e preencha as credenciais do Google Ads.
   `public/locais/{ibge}.json`, para todos os municípios do Brasil com algum local cadastrado.
 - **Mapa:** OpenFreeMap, com dados do OpenStreetMap.
 - **Produtos:** catálogo Velmora, mantido em `src/data/catalog/velmora.ts`.
-- **Operação da revendedora** (parceiros abordados, campanhas, nome e WhatsApp): guardada neste aparelho até o
-  cadastro com login entrar no ar.
+- **Operação da revendedora** (perfil, estoque, parceiros, campanhas, pedidos de clientes e funil): Supabase,
+  com login por link no e-mail e RLS (cada revendedora só vê os próprios dados). Esquema em `supabase/migrations`.
+  A página pública `/p/{token}` lê a oferta pela função `offer_by_token`, sem login.
 
 **Atualizar locais e bairros** (a cada release do Overture), com Python e `duckdb`:
 

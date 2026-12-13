@@ -50,6 +50,10 @@ interface OpsState {
   scheduleFollowUp: (businessId: string, day: string, note: string) => void
   refuse: (businessId: string, note?: string) => void
   resolveRequest: (id: string) => void
+  /** Pedido ou pergunta de cliente que chegou à revendedora (WhatsApp, balcão, indicação). */
+  addRequest: (productId: string, district: string | null, note: string) => void
+  /** Atende o pedido e registra a conversa; com venda, registra também o pedido pago. */
+  closeRequest: (id: string, sold: boolean) => void
   markKit: (campaignId: string) => void
   remember: (b: Business) => void
   reset: () => void
@@ -139,6 +143,20 @@ export const useOps = create<OpsState>()(
           }
         }),
       resolveRequest: (id) => set((s) => ({ requests: s.requests.map((r) => (r.id === id ? { ...r, status: 'atendida' } : r)) })),
+      addRequest: (productId, district, note) =>
+        set((s) => {
+          const id = crypto.randomUUID()
+          const r: CustomerRequest = { id, customerId: id, productId, district, note: note.trim().slice(0, 120), receivedAt: nowIso(), status: 'aguardando' }
+          return { requests: [...s.requests, r] }
+        }),
+      closeRequest: (id, sold) => {
+        const r = get().requests.find((x) => x.id === id)
+        if (!r) return
+        const base = { accountId: get().accountId, at: nowIso(), productId: r.productId, customerId: r.customerId, district: r.district }
+        get().record({ ...base, key: `conv:${r.id}`, stage: 'conversation' })
+        if (sold) get().record({ ...base, key: `order:${r.id}`, stage: 'order_paid', orderOrigin: 'manual', externalOrderId: r.id })
+        get().resolveRequest(id)
+      },
       markKit: (campaignId) => set((s) => ({ kitDelivered: { ...s.kitDelivered, [campaignId]: nowIso() } })),
       remember: (b) => set((s) => (s.known[b.id] ? s : { known: { ...s.known, [b.id]: b } })),
       reset: () => set({ ...initial, partners: {}, known: {}, campaigns: [], events: [], requests: [], kitDelivered: {} }),

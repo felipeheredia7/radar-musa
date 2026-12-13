@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from 'react'
 import { motion } from 'motion/react'
 import type { Product } from '../data/scenarios/types'
 import type { NextAction, TodayTask } from '../engine/today'
@@ -12,7 +13,10 @@ interface Props {
   districtNames: string[]
   next: NextAction | null
   onOpenTask: (t: TodayTask) => void
-  onResolveRequest: (id: string) => void
+  onResolveRequest: (id: string, sold: boolean) => void
+  products: Product[]
+  allDistricts: string[]
+  onAddRequest: (productId: string, district: string | null, note: string) => void
   onPickDistrict: (name: string) => void
   onNext: (a: NextAction) => void
   onWeekly: () => void
@@ -89,9 +93,14 @@ export function TodayView(p: Props) {
                   </div>
                   <div className="task__actions">
                     {t.kind === 'request' ? (
-                      <button type="button" className="btn-ghost" onClick={() => p.onResolveRequest(t.request.id)}>
-                        Marcar atendida
-                      </button>
+                      <>
+                        <button type="button" className="btn-gold" onClick={() => p.onResolveRequest(t.request.id, true)}>
+                          Vendi
+                        </button>
+                        <button type="button" className="btn-ghost" onClick={() => p.onResolveRequest(t.request.id, false)}>
+                          Atendi
+                        </button>
+                      </>
                     ) : (
                       <button type="button" className={t.kind === 'suggestion' && !t.reserved ? 'btn-ghost' : 'btn-gold'} onClick={() => p.onOpenTask(t)}>
                         {t.kind === 'followup'
@@ -127,6 +136,7 @@ export function TodayView(p: Props) {
         </div>
       )}
 
+      <NewRequest products={p.products} districts={p.allDistricts} defaultProduct={p.product?.id ?? null} onAdd={p.onAddRequest} />
       <div className="today__foot">
         <button type="button" className="btn-link" aria-pressed={p.tomorrow} onClick={() => p.onTomorrow(!p.tomorrow)}>
           {p.tomorrow ? 'Voltar para hoje' : 'Ver fila de amanhã'}
@@ -135,9 +145,63 @@ export function TodayView(p: Props) {
           Meu radar da semana
         </button>
         <button type="button" className="btn-link" onClick={p.onReset}>
-          Limpar dados deste aparelho
+          Sair da conta
         </button>
       </div>
     </div>
+  )
+}
+
+/** Registro rápido de um pedido ou pergunta de cliente: produto, bairro e o que ela quer. */
+function NewRequest(p: { products: Product[]; districts: string[]; defaultProduct: string | null; onAdd: (productId: string, district: string | null, note: string) => void }) {
+  const [productId, setProductId] = useState(p.defaultProduct ?? p.products[0]?.id ?? '')
+  const [district, setDistrict] = useState('')
+  const [note, setNote] = useState('')
+  const [done, setDone] = useState(false)
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!productId) return
+    p.onAdd(productId, district.trim() || null, note)
+    setNote('')
+    setDistrict('')
+    setDone(true)
+  }
+  return (
+    <details className="more new-request" onToggle={() => setDone(false)}>
+      <summary>Registrar pedido de cliente</summary>
+      <form className="new-request__form" onSubmit={submit}>
+        <label>
+          Produto
+          <select value={productId} onChange={(e) => setProductId(e.target.value)}>
+            {p.products.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.shortName}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Bairro da cliente
+          <input list="new-request-districts" value={district} maxLength={80} onChange={(e) => setDistrict(e.target.value)} placeholder="Opcional" />
+          <datalist id="new-request-districts">
+            {p.districts.map((d) => (
+              <option key={d} value={d} />
+            ))}
+          </datalist>
+        </label>
+        <label>
+          O que ela pediu
+          <input value={note} maxLength={120} required onChange={(e) => setNote(e.target.value)} placeholder="Ex.: quer receber no sábado" />
+        </label>
+        <button type="submit" className="btn-gold">
+          Registrar
+        </button>
+        {done && (
+          <p className="new-request__ok" role="status">
+            Pedido registrado. Ele aparece em Cliente esperando.
+          </p>
+        )}
+      </form>
+    </details>
   )
 }

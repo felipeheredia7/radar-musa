@@ -81,9 +81,9 @@ create index on public.requests (owner, status);
 
 -- Funil: visita, clique, conversa, pedido. Idempotente pela chave.
 create table public.events (
-  owner uuid not null references auth.users (id) on delete cascade,
+  owner uuid not null references auth.users (id) on delete cascade default auth.uid(),
   key text not null,
-  stage text not null check (stage in ('view', 'click', 'conversation', 'order')),
+  stage text not null check (stage in ('view', 'click', 'conversation', 'order_paid', 'order_refunded')),
   at timestamptz not null default now(),
   product_id text not null,
   campaign_id text references public.campaigns (id) on delete set null,
@@ -98,7 +98,7 @@ create table public.events (
   primary key (owner, key)
 );
 create unique index events_order_once on public.events (owner, order_origin, external_order_id)
-  where stage = 'order' and external_order_id is not null;
+  where stage = 'order_paid' and external_order_id is not null;
 
 -- RLS: cada linha pertence à revendedora logada.
 alter table public.profiles enable row level security;

@@ -236,3 +236,55 @@ textarea {
 .reduced-motion .panel-close {
   transform: none !important;
 }
+
+/* Entrada (login por link no e-mail). */
+.login {
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  gap: var(--space-5);
+  max-width: 440px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5);
+}
+.login__title {
+  margin: 0;
+  font-size: clamp(2rem, 1.6rem + 2vw, 2.75rem);
+  line-height: 1.05;
+}
+.login__form {
+  display: grid;
+  gap: var(--space-3);
+}
+.login__text {
+  margin: 0;
+  color: var(--ivory-72);
+  line-height: 1.55;
+}
+.login__label {
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+.login__input {
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--hairline);
+  background: color-mix(in oklab, var(--obsidian) 55%, transparent);
+  color: var(--ivory);
+  font-size: 1rem;
+}
+.login__input:focus-visible {
+  outline: 2px solid var(--champagne);
+  outline-offset: 1px;
+}
+.login__error {
+  margin: 0;
+  color: var(--rose);
+  font-size: var(--fs-small);
+}
+.login__cta {
+  min-height: 52px;
+  width: 100%;
+  font-size: 1rem;
+}
