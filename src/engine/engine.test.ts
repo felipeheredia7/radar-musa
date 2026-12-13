@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { msaScenario, v1Scenario } from '../data/scenarios'
-import { DEMO_ACCOUNT, DEMO_TODAY, historyEvents } from '../data/scenarios/history'
+import { DEMO_ACCOUNT, historyEvents } from '../data/scenarios/history'
+
+const DEMO_TODAY = '2026-12-10'
 import { analyzeCity } from './analysis'
 import { emptyStore, monthTotal, previewCsv, publish } from './csvImport'
 import { completeDaysWindow } from './dates'
@@ -246,7 +248,7 @@ describe('Parceiros da cena · troca de produto', () => {
 describe('Clientes por bairro · histórico fictício', () => {
   const window = completeDaysWindow(DEMO_TODAY, 30)
   const scope = { accountId: DEMO_ACCOUNT, window }
-  const log = addEvents(emptyLog(), historyEvents(msaScenario))
+  const log = addEvents(emptyLog(), historyEvents(msaScenario, DEMO_TODAY))
 
   it('reproduz a tabela da seção 7 com pessoas distintas', () => {
     const cells = customerAreas(log, scope)

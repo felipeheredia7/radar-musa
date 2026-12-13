@@ -17,7 +17,7 @@ import { LIVE_PLACES, isSceneDistrict } from './providers/overture'
 import { useOps } from './state/ops'
 import { loadDistricts, territoryCache } from './providers/territory'
 import { demoSearchMetrics } from './providers/demo'
-import { LIVE_SEARCH, googleAdsMetrics, hasKeywords, liveError, useLiveScenario } from './providers/googleAds'
+import { LIVE_SEARCH, googleAdsMetrics, hasKeywords, liveError, useLiveScenario, type PlacesShown } from './providers/googleAds'
 import { scenarios } from './data/scenarios'
 import type { AreaFeature, Municipality } from './providers/types'
 import { useRadar } from './state/store'
@@ -51,7 +51,11 @@ export default function App() {
   const city = cityCode ? (territoryCache.getMunicipality(cityCode) ?? null) : null
   const view = useLiveScenario(scenario, city)
   const shownDistrict = useLocal((s) => (s.step === 'partners' || s.step === 'proposal' ? s.district : null))
-  const realPlacesShown = LIVE_PLACES && !!city && !!shownDistrict && !isSceneDistrict(scenario, city.code, shownDistrict)
+  // Locais fictícios só existem no bairro da cena; fora dele, locais reais (Overture) ou nenhum.
+  const placesShown: PlacesShown =
+    !city || !shownDistrict ? (city && scenario.scene?.cityCode === city.code && !shownDistrict ? 'fictional' : 'none')
+    : isSceneDistrict(scenario, city.code, shownDistrict) ? 'fictional'
+    : LIVE_PLACES ? 'real' : 'none'
 
   // Sequência em andamento: a varredura espera este sinal; "Pular" o dispara na hora.
   const run = useRef({ id: 0, skip: false, sweepDone: () => {}, target: null as CameraTarget | null })
@@ -218,7 +222,7 @@ export default function App() {
 
       <header className="topbar">
         <Brand />
-        <DemoBadge realPlaces={realPlacesShown} />
+        <DemoBadge places={placesShown} />
       </header>
       {baseDown && (
         <p className="basemap-down" role="status">

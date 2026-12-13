@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { msaScenario } from '../data/scenarios'
-import { DEMO_TODAY } from '../data/scenarios/history'
+// Data fixa: os testes não dependem do dia em que rodam.
+const DEMO_TODAY = '2026-12-10'
 import { buildToday, countWord, distanceLabel, nextAction, sinceLabel, type CustomerRequest, type TodayInput } from './today'
 
 const BS = msaScenario.products.find((p) => p.id === 'VEL-BS-DGI')!

@@ -37,9 +37,10 @@ describe('locais do Overture', () => {
   })
 
   it('o selo só diz "reais" para o que é real', () => {
-    expect(badgeLabel(false, false)).toBe('Demonstração · dados fictícios')
-    expect(badgeLabel(true, false)).toBe('Buscas reais · locais e clientes fictícios')
-    expect(badgeLabel(true, true)).toBe('Buscas e locais reais · clientes fictícios')
-    expect(badgeLabel(false, true)).toBe('Locais reais · buscas e clientes fictícios')
+    expect(badgeLabel(false, 'fictional')).toBe('Demonstração · dados fictícios')
+    expect(badgeLabel(true, 'fictional')).toBe('Buscas reais · locais e clientes fictícios')
+    expect(badgeLabel(true, 'none')).toBe('Buscas reais · clientes fictícios')
+    expect(badgeLabel(true, 'real')).toBe('Buscas e locais reais · clientes fictícios')
+    expect(badgeLabel(false, 'real')).toBe('Locais reais · buscas e clientes fictícios')
   })
 })

@@ -133,14 +133,18 @@ export const isLiveCity = (code: string | null | undefined) =>
  * Buscas: quando os números da cidade vieram do Google. Locais: quando o bairro mostrado vem do Overture.
  * Clientes, pedidos e mensagens são sempre fictícios.
  */
-export function badgeLabel(realSearch: boolean, realPlaces = false) {
-  if (realSearch && realPlaces) return 'Buscas e locais reais · clientes fictícios'
-  if (realSearch) return 'Buscas reais · locais e clientes fictícios'
-  if (realPlaces) return 'Locais reais · buscas e clientes fictícios'
+/** Locais na tela: reais (Overture), fictícios (bairro da cena) ou nenhum. */
+export type PlacesShown = 'real' | 'fictional' | 'none'
+
+export function badgeLabel(realSearch: boolean, places: PlacesShown = 'fictional') {
+  if (realSearch && places === 'real') return 'Buscas e locais reais · clientes fictícios'
+  if (realSearch && places === 'fictional') return 'Buscas reais · locais e clientes fictícios'
+  if (realSearch) return 'Buscas reais · clientes fictícios'
+  if (places === 'real') return 'Locais reais · buscas e clientes fictícios'
   return 'Demonstração · dados fictícios'
 }
 
-export const demoLabelFor = (code: string | null | undefined, realPlaces = false) => badgeLabel(isLiveCity(code), realPlaces)
+export const demoLabelFor = (code: string | null | undefined, places: PlacesShown = 'fictional') => badgeLabel(isLiveCity(code), places)
 
 /** Versão reativa, para componentes. */
 export function useIsLiveCity(code: string | null | undefined) {

@@ -159,7 +159,19 @@ export const useOps = create<OpsState>()(
           kitDelivered: {},
         }),
     }),
-    { name: 'radar-musa-ops', version: 1 },
+    {
+      name: 'radar-musa-ops',
+      version: 1,
+      // As duas mensagens da cena continuam chegando "hoje" enquanto ninguém as atende.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<typeof current>
+        const seeded = new Map(initial.requests.map((r) => [r.id, r.receivedAt]))
+        const requests = (p.requests ?? current.requests).map((r) =>
+          seeded.has(r.id) && r.status === 'aguardando' ? { ...r, receivedAt: seeded.get(r.id)! } : r,
+        )
+        return { ...current, ...p, requests }
+      },
+    },
   ),
 )
 

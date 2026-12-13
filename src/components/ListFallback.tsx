@@ -90,7 +90,7 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
     <div className="list-mode grain">
       <header className="list-mode__top">
         <Brand />
-        <DemoBadge realPlaces={LIVE_PLACES && !!city && !!district && !isSceneDistrict(scenario, city.code, district)} />
+        <DemoBadge places={!city || !district ? 'none' : isSceneDistrict(scenario, city.code, district) ? 'fictional' : LIVE_PLACES ? 'real' : 'none'} />
       </header>
       <main className="list-mode__main">
         <h1 className="list-mode__title">

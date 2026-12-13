@@ -7,8 +7,13 @@ import { addDays } from '../../engine/dates'
 // O mapa nunca acrescenta vendas com o passar do tempo: isto roda uma vez, com datas fixas.
 
 export const DEMO_ACCOUNT = 'demo-camila'
-/** "Hoje" da demonstração, fixo para a gravação ser repetível. */
-export const DEMO_TODAY = '2026-12-10'
+/** Data de hoje no fuso de Brasília, no formato AAAA-MM-DD. */
+export function todayInBrazil(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+}
+
+/** "Hoje" do app: a data real. O histórico fictício da cena é gerado relativo a ela. */
+export const DEMO_TODAY = todayInBrazil()
 
 export function historyEvents(scenario: Scenario, today = DEMO_TODAY): OperationEvent[] {
   const scene = scenario.scene
