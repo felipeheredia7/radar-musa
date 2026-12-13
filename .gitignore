@@ -34,3 +34,6 @@ dist-ssr
 # Checagens da skill de design
 .taste-skill/
 shots/
+
+.vercel
+.env*
