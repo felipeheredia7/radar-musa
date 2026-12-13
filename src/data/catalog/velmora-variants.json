@@ -1,0 +1,227 @@
+{
+  "source": "https://velmorabr.com",
+  "lines": {
+    "VEL-BS-DGI": {
+      "image": "products/vel-bs-dgi.webp",
+      "transparent": true,
+      "variants": [
+        {
+          "catalogId": 639573,
+          "label": "Glam'mor Intense",
+          "name": "Body Splash - Domma Glammor Intense",
+          "description": "Body Splash Domma Glam'mor Intense é uma fragrância corporal marcante e envolvente para usar a qualquer hora do dia. Borrife no corpo após o banho ou para renovar o perfume ao longo do dia e se sinta pronta para qualquer ocasião. Frasco de 200ml com válvula spray.",
+          "priceCents": 8990,
+          "imageUrl": "https://storage.hest.com.br/public/products/4e4d419110754159b3500bb5d2d2a3c7.png"
+        }
+      ]
+    },
+    "VEL-GL-DOM": {
+      "image": "products/vel-gl-dom.webp",
+      "transparent": true,
+      "variants": [
+        {
+          "catalogId": 639222,
+          "label": "01 Vermelho",
+          "name": "Domma Gloss Labial Vermelho",
+          "description": "Gloss Labial Domma 01 Vermelho tem um vermelho vivo e marcante com acabamento brilhante, para um visual clássico com efeito molhado. A textura desliza fácil e deixa a boca com aspecto de lábios cheios e bem cuidados. Embalagem de 5,5g com aplicador prático para retoques.",
+          "priceCents": 12990,
+          "imageUrl": "https://storage.hest.com.br/public/products/6c3d59f238fe4ec7a9878b162abc2b26.png"
+        },
+        {
+          "catalogId": 639220,
+          "label": "02 Chocolate",
+          "name": "Domma Gloss Labial Chocolate",
+          "description": "Gloss Labial Domma 02 Chocolate tem um tom marrom intenso com acabamento brilhante, que valoriza os lábios com elegância. A textura desliza fácil e deixa a boca com aspecto de lábios cheios e bem cuidados. Embalagem de 5,5g com aplicador prático para retoques ao longo do dia.",
+          "priceCents": 12990,
+          "imageUrl": "https://storage.hest.com.br/public/products/e72d26715e6e44bc8b215a68e4aaf54d.png"
+        },
+        {
+          "catalogId": 639221,
+          "label": "03 Magic Blue + pH",
+          "name": "Domma Gloss Labial Magic Blue",
+          "description": "Gloss Labial Domma 03 Magic Blue + pH sai azul da embalagem e reage ao pH dos lábios, revelando um tom único em cada pessoa. O acabamento brilhante deixa a boca com aspecto de lábios cheios e bem cuidados. Embalagem de 5,5g com aplicador prático para usar todos os dias.",
+          "priceCents": 12990,
+          "imageUrl": "https://storage.hest.com.br/public/products/ab1a39312e134df88705b29f5698f6be.png"
+        }
+      ]
+    },
+    "VEL-CR-GUM": {
+      "image": "products/vel-cr-gum.webp",
+      "transparent": true,
+      "variants": [
+        {
+          "catalogId": 160442,
+          "label": "Tutti-frutti",
+          "name": "Creatina Gummy - 1 Mês",
+          "description": "Creatina Gummy é um suplemento alimentar em pastilhas de goma com 3g de creatina por porção. Ideal para aumentar força, resistência e performance nos treinos. Sabor tutti-frutti, sem açúcar e sem glúten, com praticidade e sabor em cada goma.",
+          "priceCents": 13990,
+          "imageUrl": "https://storage.hest.com.br/public/products/ca79b092fc074914bbe3c99780263a29.jpg"
+        },
+        {
+          "catalogId": 639293,
+          "label": "Abacaxi",
+          "name": "Creatina Gummy Abacaxi - 1 Mês",
+          "description": "Creatina Gummy Abacaxi é um suplemento alimentar em pastilhas de goma com 3g de creatina por porção. Ideal para aumentar força, resistência e performance nos treinos sem precisar misturar nada. Sabor abacaxi, prático de levar para qualquer lugar, com sabor em cada goma.",
+          "priceCents": 13990,
+          "imageUrl": "https://storage.hest.com.br/public/products/b446c8f284774b7e91de6c5002419fbc.jpg"
+        }
+      ]
+    },
+    "VEL-CG-GYM": {
+      "image": "products/vel-cg-gym.webp",
+      "transparent": true,
+      "variants": [
+        {
+          "catalogId": 160499,
+          "label": "Morango",
+          "name": "CreaGym Morango - 1 Mês",
+          "description": "CREAGYM é um suplemento alimentar com creatina monohidratada, magnésio bisglicinato e coenzima Q10, formulado para aumentar força, energia e desempenho físico. Ideal para quem busca mais intensidade nos treinos e recuperação muscular eficiente. Sabor morango e fácil dissolução.",
+          "priceCents": 9980,
+          "imageUrl": "https://storage.hest.com.br/public/products/25755097f59a4948a4dcc9a14932b3d8.jpg"
+        },
+        {
+          "catalogId": 633655,
+          "label": "Tangerina",
+          "name": "CreaGym Tangerina - 1 Mês",
+          "description": "CreaGym Tangerina é um suplemento alimentar com creatina monohidratada, magnésio bisglicinato e coenzima Q10, formulado para dar mais força, energia e desempenho nos treinos. Ideal para quem busca intensidade e uma boa recuperação muscular. Sabor tangerina, refrescante e de fácil dissolução.",
+          "priceCents": 9980,
+          "imageUrl": "https://storage.hest.com.br/public/products/20260730092258895.jpg"
+        }
+      ]
+    },
+    "VEL-VB-DRK": {
+      "image": "products/vel-vb-drk.webp",
+      "transparent": true,
+      "variants": [
+        {
+          "catalogId": 152,
+          "label": "Morango",
+          "name": "Velmo Black Drink - Morango - 1 Mês",
+          "description": "Velmo Black Drink Morango é um pó para preparo de bebida com cúrcuma e psyllium, pensado para a rotina de quem busca leveza e disposição. Ajuda na digestão e na saciedade ao longo do dia. Pote de 150g com 30 porções, sabor morango e preparo rápido: é só misturar na água.",
+          "priceCents": 9990,
+          "imageUrl": "https://storage.hest.com.br/public/products/d00926a9bacf491b8fba4186e624d87f.jpg"
+        },
+        {
+          "catalogId": 538231,
+          "label": "Tangerina",
+          "name": "Velmo Black Drink - Tangerina 1 Mês",
+          "description": "Velmo Black Drink – Energia, leveza e foco no resultado! Drink misto solúvel com cúrcuma, e psyllium. Ajuda na digestão, saciedade e disposição diária. Com 150g rende até 30 porções. Fácil de preparar. Sabor leve e refrescante!",
+          "priceCents": 9990,
+          "imageUrl": "https://storage.hest.com.br/public/products/ccb581feeff14ec4918aeb39472b99c3.jpg"
+        }
+      ]
+    },
+    "VEL-VB-CAP": {
+      "image": "products/vel-vb-cap.webp",
+      "transparent": false,
+      "variants": [
+        {
+          "catalogId": 179,
+          "label": "60 cápsulas",
+          "name": "Velmo Black - 1 Mês",
+          "description": "Velmo Black Burns Caps é um suplemento alimentar em cápsulas para quem quer praticidade na rotina de cuidados com o corpo. São 60 cápsulas por pote, que cabem na bolsa e acompanham o seu dia sem preparo. Ideal para manter a constância junto com alimentação equilibrada e atividade física.",
+          "priceCents": 8990,
+          "imageUrl": "https://storage.hest.com.br/public/products/11821adbc1da43589b5076d0f109d428.jpg"
+        }
+      ]
+    },
+    "VEL-VP-PSB": {
+      "image": "products/vel-vp-psb.webp",
+      "transparent": true,
+      "variants": [
+        {
+          "catalogId": 639294,
+          "label": "Morango",
+          "name": "Velmo Power SB - Morango 1 Mês",
+          "description": "Velmo Power SB é um pó para preparo de bebida com cromo, cúrcuma, inulina e psyllium, feito para a sua rotina de saúde e bem-estar. As fibras ajudam na saciedade e no bom funcionamento do intestino. Pote de 150g com 30 porções, sabor morango e preparo rápido na água.",
+          "priceCents": 9990,
+          "imageUrl": "https://storage.hest.com.br/public/products/e37bd65800d14d5192c389379567b121.jpg"
+        }
+      ]
+    },
+    "VEL-SK-FIT": {
+      "image": "products/vel-sk-fit.webp",
+      "transparent": true,
+      "variants": [
+        {
+          "catalogId": 160388,
+          "label": "Maracujá",
+          "name": "SKIN FIT Maracujá",
+          "description": "SKIN-FIT Colágeno Fitness é um suplemento em pó solúvel com cafeína e taurina que auxilia na firmeza da pele e no desempenho físico. Ideal para quem busca cuidar da beleza e manter a disposição nos treinos. Sabor Maracujá com preparo rápido e prático.",
+          "priceCents": 10490,
+          "imageUrl": "https://storage.hest.com.br/public/products/bf6e7a093f6649fba9e3d4f0afdd2993.jpg"
+        }
+      ]
+    },
+    "VEL-HH-CAP": {
+      "image": "products/vel-hh-cap.webp",
+      "transparent": false,
+      "variants": [
+        {
+          "catalogId": 185,
+          "label": "60 cápsulas",
+          "name": "HeyHair 1 Mês",
+          "description": "HeyHair é um suplemento alimentar em cápsulas com biotina, zinco, vitamina C e vitamina B2. Contribui para a manutenção do cabelo, da pele e das unhas, e a vitamina C auxilia na formação do colágeno. Caixa com 60 cápsulas de 600mg para cuidar da beleza de dentro para fora.",
+          "priceCents": 9990,
+          "imageUrl": "https://storage.hest.com.br/public/products/26a77171149f494da1ab55c1e46b13eb.jpg"
+        }
+      ]
+    },
+    "VEL-CL-GLW": {
+      "image": "products/vel-cl-glw.webp",
+      "transparent": true,
+      "variants": [
+        {
+          "catalogId": 160672,
+          "label": "Creme",
+          "name": "CeluGlow - 1 Mês",
+          "description": "Celuglow é um creme anticelulite com Nicotinato de Metila e Nano Q10 que ajuda a reduzir a celulite, melhorar a firmeza e deixar a pele mais lisa. Estimula a circulação local e auxilia na redução da flacidez com uso contínuo. Textura leve e rápida absorção.",
+          "priceCents": 9990,
+          "imageUrl": "https://storage.hest.com.br/public/products/ad050ac628c044dd8ff4cf5530dc642c.jpg"
+        }
+      ]
+    },
+    "VEL-CM-GEL": {
+      "image": "products/vel-cm-gel.webp",
+      "transparent": true,
+      "variants": [
+        {
+          "catalogId": 160726,
+          "label": "Gel creme",
+          "name": "Calminol - 1 Mês",
+          "description": "Calminol é um gel creme para massagem com ação refrescante, formulado com óleo de copaíba, cânfora e mentol. Possui extratos naturais de camomila, própolis, arnica e calêndula que ajudam a aliviar tensões musculares e promover sensação de relaxamento imediato.",
+          "priceCents": 9990,
+          "imageUrl": "https://storage.hest.com.br/public/products/779943bacd7d435c9d43c6fcc96cbd7a.jpg"
+        }
+      ]
+    },
+    "VEL-CZ-INT": {
+      "image": "products/vel-cz-int.webp",
+      "transparent": false,
+      "variants": [
+        {
+          "catalogId": 160445,
+          "label": "Clareador íntimo",
+          "name": "Clarize - 1 Mês",
+          "description": "Clarize é um clareador íntimo desenvolvido com niacinamida, ácido hialurônico e óleo de girassol ozonizado. Sua fórmula promove uniformização do tom da pele, hidratação profunda e luminosidade natural. Dermatologicamente testado e seguro para uso diário.",
+          "priceCents": 11890,
+          "imageUrl": "https://storage.hest.com.br/public/products/a50e6eeb50c746b797d26ca7fd047932.jpg"
+        }
+      ]
+    },
+    "VEL-QM-BEB": {
+      "image": "products/vel-qm-beb.webp",
+      "transparent": true,
+      "variants": [
+        {
+          "catalogId": 160514,
+          "label": "Frutas vermelhas",
+          "name": "Quero+ 1 Mês",
+          "description": "Quero+ é um pó para preparo de bebida com goma xantana e feno-grego, desenvolvido para estimular o bem-estar e o prazer feminino. Auxilia na disposição, na lubrificação natural e no aumento da sensibilidade. Sabor frutas vermelhas e fácil de preparar.",
+          "priceCents": 9990,
+          "imageUrl": "https://storage.hest.com.br/public/products/b4ffa384c5654a599dea723081e39582.jpg"
+        }
+      ]
+    }
+  }
+}

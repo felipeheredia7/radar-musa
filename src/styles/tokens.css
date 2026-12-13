@@ -1,0 +1,67 @@
+/* Tokens de marca do Radar Musa. Espelha src/theme/tokens.ts. */
+@property --sheen {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+:root {
+  /* Paleta MSA */
+  --obsidian: #080707;
+  --graphite: #191516;
+  --plum: #32191f;
+  --wine: #761629;
+  --gold: #e5b658;
+  --champagne: #ffe5ae;
+  --ivory: #fff7ee;
+  --rose: #f2a1b4;
+
+  /* Derivados */
+  --ivory-72: color-mix(in oklab, var(--ivory) 72%, transparent);
+  --ivory-52: color-mix(in oklab, var(--ivory) 52%, transparent);
+  --ivory-12: color-mix(in oklab, var(--ivory) 12%, transparent);
+  --gold-24: color-mix(in oklab, var(--gold) 24%, transparent);
+  --glass-wine: color-mix(in oklab, var(--plum) 78%, transparent);
+  --glass-dark: color-mix(in oklab, var(--graphite) 82%, transparent);
+  --hairline: color-mix(in oklab, var(--gold) 22%, transparent);
+
+  /* Metal: ouro escovado com reflexo champanhe */
+  --metal: linear-gradient(
+    115deg,
+    #8a6526 0%,
+    var(--gold) 28%,
+    var(--champagne) var(--sheen, 46%),
+    var(--gold) 64%,
+    #9c7430 100%
+  );
+
+  /* Tipografia */
+  --font-display: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-ui: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
+  --fs-hero: clamp(2.125rem, 1.2rem + 3.2vw, 4.5rem); /* 34–72 px */
+  --fs-title: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+  --fs-body: 1rem; /* mínimo 16 px */
+  --fs-small: 0.875rem;
+
+  /* Espaço, forma e movimento */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-s: 10px;
+  --radius-m: 16px;
+  --radius-l: 24px;
+  --radius-pill: 999px;
+  --touch: 44px;
+  --drawer-w: clamp(360px, 28vw, 400px);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-out: 150ms;
+  --dur-in: 280ms;
+  --dur-sweep: 650ms;
+
+  --shadow-float: 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 2px 0 0 rgb(255 229 174 / 0.06) inset;
+}

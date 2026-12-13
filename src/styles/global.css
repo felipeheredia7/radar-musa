@@ -1,0 +1,238 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/manrope/index.css';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--obsidian);
+  color: var(--ivory);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 92%;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--champagne);
+  outline-offset: 3px;
+  border-radius: var(--radius-s);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Grão sutil por cima de tudo: dá textura de impresso às superfícies escuras. */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Texto metálico, só para títulos curtos e o símbolo. */
+.metal-text {
+  background: var(--metal);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sheen 6s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes sheen {
+  from {
+    --sheen: 34%;
+  }
+  to {
+    --sheen: 58%;
+  }
+}
+
+/* Botão principal: ouro com texto escuro. */
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--metal);
+  color: var(--obsidian);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 30px -10px color-mix(in oklab, var(--gold) 60%, transparent);
+  transition: transform var(--dur-out) var(--ease-out), box-shadow var(--dur-in) var(--ease-out);
+}
+.btn-gold:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 36px -10px color-mix(in oklab, var(--gold) 75%, transparent);
+}
+.btn-gold:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--obsidian) 55%, transparent);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+
+/* Painel de vidro vinho: reservado ao painel ativo. */
+.glass-wine {
+  background: var(--glass-wine);
+  backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-float);
+}
+
+/* Atribuição do mapa no tom da marca. */
+.maplibregl-ctrl-attrib {
+  background: color-mix(in oklab, var(--obsidian) 70%, transparent) !important;
+  color: var(--ivory-52) !important;
+  font-size: 11px;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--ivory-72) !important;
+}
+.maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+/* Mesmo efeito quando o modo é forçado por ?movimento=reduzido. */
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
+
+/*
+ * Camada de interação comum: todo controle responde ao ponteiro (passar por cima) e ao toque (pressionar).
+ * Movimento só de 1 px e escala de 2%; com movimento reduzido, só a cor muda.
+ */
+.btn-ghost,
+.chip,
+.local-nav button,
+.partner__head,
+.product-card,
+.panel-close,
+.panel-back,
+.globe-pause {
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.12s ease;
+}
+@media (hover: hover) {
+  .btn-ghost:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--gold) 55%, transparent);
+    background: color-mix(in oklab, var(--wine) 35%, var(--obsidian));
+    transform: translateY(-1px);
+  }
+  .chip:not(.is-on):hover {
+    border-color: color-mix(in oklab, var(--gold) 55%, transparent);
+    background: color-mix(in oklab, var(--wine) 30%, transparent);
+  }
+  .local-nav button:not(.is-on):hover {
+    color: var(--ivory);
+    background: color-mix(in oklab, var(--ivory) 8%, transparent);
+  }
+  .partner__head:hover {
+    background: color-mix(in oklab, var(--ivory) 5%, transparent);
+  }
+  .panel-close:hover,
+  .panel-back:hover {
+    color: var(--champagne);
+  }
+}
+.btn-ghost:active:not(:disabled),
+.chip:active,
+.local-nav button:active,
+.product-card:active,
+.panel-close:active {
+  transform: scale(0.98);
+}
+.partner__head:active {
+  background: color-mix(in oklab, var(--ivory) 9%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-ghost,
+  .chip,
+  .local-nav button,
+  .product-card,
+  .panel-close {
+    transform: none !important;
+  }
+}
+.reduced-motion .btn-ghost,
+.reduced-motion .chip,
+.reduced-motion .local-nav button,
+.reduced-motion .product-card,
+.reduced-motion .panel-close {
+  transform: none !important;
+}

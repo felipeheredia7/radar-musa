@@ -1,0 +1,6 @@
+ibge_code,geo_id,product_sku,keyword,canonical_group_id,month,searches,status,source,is_demo
+4314902,DEMO_POA,P01,perfume masculino,DEMO_G01,2026-11,4000,available,synthetic,true
+4314902,DEMO_POA,P01,perfume importado masculino,DEMO_G02,2026-11,3800,available,synthetic,true
+4314902,DEMO_POA,P01,perfume masculino amadeirado,DEMO_G03,2026-11,1800,available,synthetic,true
+4314902,DEMO_POA,P01,perfume masculino barato,DEMO_G04,2026-11,1100,available,synthetic,true
+4314902,DEMO_POA,P01,comprar perfume masculino,DEMO_G05,2026-11,600,available,synthetic,true

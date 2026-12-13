@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Abertura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@100;200;300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js"></script>
+    <style type="text/tailwindcss">
+      @theme inline {
+        --color-background: var(--background);
+        --color-foreground: var(--foreground);
+        --color-primary: var(--primary);
+        --color-primary-foreground: var(--primary-foreground);
+        --color-secondary: var(--secondary);
+        --color-secondary-foreground: var(--secondary-foreground);
+        --color-muted: var(--muted);
+        --color-muted-foreground: var(--muted-foreground);
+        --color-accent: var(--accent);
+        --color-accent-foreground: var(--accent-foreground);
+        --color-destructive: var(--destructive);
+        --color-destructive-foreground: var(--destructive-foreground);
+        --color-card: var(--card);
+        --color-card-foreground: var(--card-foreground);
+        --color-popover: var(--popover);
+        --color-popover-foreground: var(--popover-foreground);
+        --color-border: var(--border);
+        --color-input: var(--input);
+        --color-ring: var(--ring);
+        --color-chart-1: var(--chart-1);
+        --color-chart-2: var(--chart-2);
+        --color-chart-3: var(--chart-3);
+        --color-chart-4: var(--chart-4);
+        --color-chart-5: var(--chart-5);
+
+        --font-sans: var(--font-sans);
+        --font-heading: var(--font-heading, var(--font-sans));
+        --font-serif: var(--font-serif);
+        --font-mono: var(--font-mono);
+      }
+
+      @theme {
+        --radius-xs: calc(var(--radius) - 8px);
+        --radius-sm: calc(var(--radius) - 4px);
+        --radius-md: calc(var(--radius) - 2px);
+        --radius-lg: var(--radius);
+        --radius-xl: calc(var(--radius) + 4px);
+        --radius-2xl: calc(var(--radius) + 8px);
+        --radius-3xl: calc(var(--radius) + 16px);
+        --radius-4xl: calc(var(--radius) + 24px);
+      }
+
+      * {
+        corner-shape: var(--shape, round);
+      }
+
+      .rounded-full,
+      .rounded-none,
+      .rounded-t-full,
+      .rounded-t-none,
+      .rounded-r-full,
+      .rounded-r-none,
+      .rounded-b-full,
+      .rounded-b-none,
+      .rounded-l-full,
+      .rounded-l-none,
+      .rounded-s-full,
+      .rounded-s-none,
+      .rounded-e-full,
+      .rounded-e-none,
+      .rounded-tl-full,
+      .rounded-tl-none,
+      .rounded-tr-full,
+      .rounded-tr-none,
+      .rounded-bl-full,
+      .rounded-bl-none,
+      .rounded-br-full,
+      .rounded-br-none,
+      .rounded-ss-full,
+      .rounded-ss-none,
+      .rounded-se-full,
+      .rounded-se-none,
+      .rounded-es-full,
+      .rounded-es-none,
+      .rounded-ee-full,
+      .rounded-ee-none {
+        corner-shape: round;
+      }
+
+      @utility rounded-* {
+        border-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-t-* {
+        border-top-left-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+        border-top-right-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-r-* {
+        border-top-right-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+        border-bottom-right-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-b-* {
+        border-bottom-right-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+        border-bottom-left-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-l-* {
+        border-top-left-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+        border-bottom-left-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-tl-* {
+        border-top-left-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-tr-* {
+        border-top-right-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-bl-* {
+        border-bottom-left-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-br-* {
+        border-bottom-right-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-s-* {
+        border-start-start-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+        border-end-start-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-e-* {
+        border-start-end-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+        border-end-end-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-ss-* {
+        border-start-start-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-se-* {
+        border-start-end-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-es-* {
+        border-end-start-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+      @utility rounded-ee-* {
+        border-end-end-radius: calc(
+          --value(--radius-*, [length], [percentage]) * var(--shape-multiplier, 1)
+        );
+      }
+
+      @layer base {
+        * {
+          --color-background: var(--background);
+          --color-foreground: var(--foreground);
+          --color-primary: var(--primary);
+          --color-primary-foreground: var(--primary-foreground);
+          --color-secondary: var(--secondary);
+          --color-secondary-foreground: var(--secondary-foreground);
+          --color-muted: var(--muted);
+          --color-muted-foreground: var(--muted-foreground);
+          --color-accent: var(--accent);
+          --color-accent-foreground: var(--accent-foreground);
+          --color-destructive: var(--destructive);
+          --color-destructive-foreground: var(--destructive-foreground);
+          --color-card: var(--card);
+          --color-card-foreground: var(--card-foreground);
+          --color-popover: var(--popover);
+          --color-popover-foreground: var(--popover-foreground);
+          --color-border: var(--border);
+          --color-input: var(--input);
+          --color-ring: var(--ring);
+          --color-chart-1: var(--chart-1);
+          --color-chart-2: var(--chart-2);
+          --color-chart-3: var(--chart-3);
+          --color-chart-4: var(--chart-4);
+          --color-chart-5: var(--chart-5);
+          --radius-xs: calc(var(--radius) - 8px);
+          --radius-sm: calc(var(--radius) - 4px);
+          --radius-md: calc(var(--radius) - 2px);
+          --radius-lg: var(--radius);
+          --radius-xl: calc(var(--radius) + 4px);
+          --radius-2xl: calc(var(--radius) + 8px);
+          --radius-3xl: calc(var(--radius) + 16px);
+          --radius-4xl: calc(var(--radius) + 24px);
+          --font-body: var(--font-sans);
+          @apply border-border outline-ring/50;
+        }
+        body {
+          @apply bg-background text-foreground font-sans;
+        }
+      }
+
+      :root {
+        --shape: squircle;
+        --shape-multiplier: 1;
+
+        --background: #120b0e;
+        --foreground: #f4ebdd;
+        --primary: #d9b26a;
+        --primary-foreground: #120b0e;
+        --secondary: #4a2036;
+        --secondary-foreground: #f4ebdd;
+        --muted: #1e0d15;
+        --muted-foreground: #bfb3a6;
+        --accent: #f1d9a0;
+        --accent-foreground: #120b0e;
+        --destructive: #e8a0b4;
+        --destructive-foreground: #120b0e;
+        --card: #2a0f1c;
+        --card-foreground: #f4ebdd;
+        --popover: #2a0f1c;
+        --popover-foreground: #f4ebdd;
+        --border: #5a4226;
+        --input: #2a0f1c;
+        --ring: #b98a3e;
+        --chart-1: #f1d9a0;
+        --chart-2: #b98a3e;
+        --chart-3: #e8a0b4;
+        --chart-4: #7a3b5c;
+        --chart-5: #4a2036;
+
+        --font-sans: "Manrope", sans-serif;
+        --font-heading: "Archivo", sans-serif;
+        --font-serif: "Playfair Display", serif;
+        --font-mono: "JetBrains Mono", monospace;
+
+        --radius: 1rem;
+      }
+
+      @supports (corner-shape: squircle) {
+        :root {
+          --shape-multiplier: 2.5;
+        }
+      }
+
+      /* Prevent layout shift for icons without explicit dimensions */
+      iconify-icon:not([width]):not([height]) {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+      }
+
+      /* Hide scrollbars */
+      *,
+      *::before,
+      *::after {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      *::-webkit-scrollbar {
+        display: none;
+      }
+    </style>
+    <style>
+      /*! tailwindcss v4.1.18 | MIT License | https://tailwindcss.com */
+      :root {
+        --ouro: linear-gradient(135deg, #b98a3e 0%, #f1d9a0 50%, #b98a3e 100%);
+        --vidro: rgba(74, 32, 54, 0.6);
+        --vidro-borda: rgba(217, 178, 106, 0.28);
+        --halo: 0 0 32px rgba(217, 178, 106, 0.35);
+      }
+      body {
+        background: #120b0e;
+        color: #f4ebdd;
+        font-family: var(--font-sans), "Manrope", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2 {
+        font-family: var(--font-heading), "Archivo", system-ui, sans-serif;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+      }
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+      .ouro-texto {
+        background: var(--ouro);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .numero-ouro {
+        font-family: var(--font-heading), "Archivo", system-ui, sans-serif;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        background: var(--ouro);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .selo-demo {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(217, 178, 106, 0.55);
+        background: rgba(74, 32, 54, 0.45);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #f1d9a0;
+      }
+      .btn-principal {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 52px;
+        padding: 0 24px;
+        border-radius: 999px;
+        background: var(--ouro);
+        color: #120b0e;
+        font-weight: 700;
+        font-size: 16px;
+        box-shadow: var(--halo);
+      }
+      .btn-secundario {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 20px;
+        border-radius: 999px;
+        background: var(--vidro);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--vidro-borda);
+        color: #f4ebdd;
+        font-weight: 500;
+        font-size: 14px;
+      }
+      .campo {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 16px;
+        border-radius: 16px;
+        background: #2a0f1c;
+        border: 1px solid rgba(217, 178, 106, 0.28);
+      }
+      .campo-rotulo {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #bfb3a6;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--vidro-borda);
+        background: rgba(74, 32, 54, 0.5);
+        font-size: 14px;
+        font-weight: 500;
+        color: #f4ebdd;
+      }
+      .chip-ativo {
+        background: var(--ouro);
+        color: #120b0e;
+        border-color: transparent;
+        font-weight: 700;
+      }
+      .folha {
+        background: rgba(74, 32, 54, 0.6);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border-top: 1px solid var(--vidro-borda);
+        border-radius: 24px 24px 0 0;
+      }
+      .barra-vidro {
+        background: rgba(74, 32, 54, 0.6);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--vidro-borda);
+        border-radius: 999px;
+      }
+      @keyframes halo-pulsa {
+        0%,
+        100% {
+          filter: drop-shadow(0 0 10px rgba(217, 178, 106, 0.35));
+        }
+        50% {
+          filter: drop-shadow(0 0 26px rgba(217, 178, 106, 0.6));
+        }
+      }
+      .halo-pulsa {
+        animation: halo-pulsa 5.5s ease-in-out infinite;
+      }
+      .pino {
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg);
+        background: var(--ouro);
+        box-shadow: var(--halo);
+      }
+      .pino > * {
+        transform: rotate(45deg);
+        color: #120b0e;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .halo-pulsa {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="min-h-screen bg-background text-foreground flex flex-col relative overflow-hidden">
+      <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <img
+          alt
+          src="https://ggrhecslgdflloszjkwl.supabase.co/storage/v1/object/public/user-assets/dCAbhats6oK/components/9M25UVSn0lf.png"
+          class="halo-pulsa w-[120%] max-w-none object-cover opacity-90"
+        />
+      </div>
+      <div
+        class="absolute inset-0 bg-gradient-to-b from-background/40 via-background/60 to-background pointer-events-none"
+      ></div>
+      <div class="relative z-10 flex justify-center pt-5">
+        <span class="selo-demo">Demonstração · dados fictícios</span>
+      </div>
+      <div class="relative z-10 flex-1 flex flex-col justify-center px-6 pt-10">
+        <p class="text-sm font-semibold tracking-wide text-muted-foreground">Radar Musa · MSA</p>
+        <h1 class="mt-3 text-[40px] font-extrabold leading-[1.02] tracking-[-0.02em] font-heading">
+          Onde vou<br /><span class="ouro-texto">vender hoje?</span>
+        </h1>
+        <p class="mt-4 text-base text-muted-foreground tabular-nums">
+          13 produtos Velmora · buscas reais do Google
+        </p>
+      </div>
+      <div class="relative z-10 px-6 pb-8 flex flex-col gap-4">
+        <div class="campo">
+          <span class="campo-rotulo">Sua cidade</span
+          ><span class="text-lg font-semibold text-foreground">Porto Alegre · RS</span>
+        </div>
+        <button class="btn-principal">Explorar minha cidade</button>
+        <div class="flex justify-center">
+          <button class="btn-secundario min-h-[44px] text-sm">
+            <iconify-icon icon="ph:pause" width="16" height="16"></iconify-icon>Pausar o globo
+          </button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

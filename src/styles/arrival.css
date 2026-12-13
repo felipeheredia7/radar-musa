@@ -1,0 +1,364 @@
+/* Sequência de chegada: etapas, pular, barra da cidade, gaveta e modo lista. */
+
+.stage {
+  transition: opacity 180ms var(--ease-out);
+}
+.is-fading .stage {
+  opacity: 0;
+}
+
+/* Painel de etapas no lugar da pergunta. */
+.progress {
+  position: absolute;
+  z-index: 6;
+  left: clamp(var(--space-5), 5vw, 96px);
+  bottom: clamp(var(--space-6), 8vh, 96px);
+  width: min(380px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+}
+.progress__skip {
+  justify-self: end;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.steps__item {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: var(--space-3);
+  align-items: start;
+}
+.steps__icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+}
+.is-done .steps__icon {
+  background: var(--gold);
+  color: var(--obsidian);
+}
+.is-warn .steps__icon {
+  background: var(--rose);
+  color: var(--obsidian);
+}
+.is-running .steps__icon {
+  border: 1px solid var(--hairline);
+}
+.steps__spin {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--gold-24);
+  border-top-color: var(--gold);
+  animation: spin 800ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.steps__text {
+  display: grid;
+}
+.steps__label {
+  font-weight: 700;
+}
+.steps__detail {
+  font-size: var(--fs-small);
+  color: var(--ivory-72);
+}
+.opening .steps {
+  margin-top: var(--space-2);
+}
+
+/* Barra da cidade na chegada. */
+.city-bar {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: var(--space-6);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  max-width: calc(100vw - 2 * var(--space-4));
+}
+.city-bar__name {
+  display: grid;
+  min-width: 0;
+}
+.city-bar__name strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.city-bar__name span {
+  font-size: var(--fs-small);
+  color: var(--ivory-72);
+}
+.city-bar__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* Gaveta lateral de 360–400 px (seção 3). */
+.drawer {
+  position: absolute;
+  z-index: 6;
+  top: 96px;
+  right: clamp(var(--space-4), 2vw, var(--space-6));
+  width: var(--drawer-w);
+  max-height: calc(100dvh - 96px - 120px);
+  overflow: auto;
+  padding: var(--space-5);
+  overscroll-behavior: contain;
+}
+
+/* Ranking de interesse. */
+.ranking {
+  display: grid;
+  gap: var(--space-4);
+}
+.ranking__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.ranking__meta {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-small);
+  color: var(--ivory-72);
+}
+.ranking__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.ranking__row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  grid-template-areas: 'pos name value' 'pos sub sub';
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  align-items: center;
+  min-height: var(--touch);
+  padding: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  background: color-mix(in oklab, var(--obsidian) 35%, transparent);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-in) var(--ease-out), background var(--dur-in) var(--ease-out);
+}
+.ranking__row:hover,
+.ranking__row.is-selected {
+  border-color: var(--hairline);
+  background: color-mix(in oklab, var(--gold) 10%, transparent);
+}
+.ranking__pos {
+  grid-area: pos;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+  font-weight: 800;
+  color: var(--gold);
+}
+.ranking__name {
+  grid-area: name;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+.ranking__badge,
+.ranking__tie {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+}
+.ranking__badge {
+  background: var(--metal);
+  color: var(--obsidian);
+}
+.ranking__tie {
+  border: 1px solid var(--rose);
+  color: var(--rose);
+}
+.ranking__value {
+  grid-area: value;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.ranking__value small {
+  margin-left: 2px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ivory-52);
+}
+.ranking__sub {
+  grid-area: sub;
+  font-size: 13px;
+  color: var(--ivory-72);
+}
+.ranking__none,
+.ranking__open,
+.ranking--empty p {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--ivory-72);
+}
+.ranking__none ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+}
+.ranking--empty .ranking__title {
+  color: var(--ivory);
+  margin-bottom: var(--space-2);
+}
+
+/* Modo lista (sem WebGL ou ?modo=lista). */
+.list-mode {
+  min-height: 100dvh;
+  overflow: auto;
+  background:
+    radial-gradient(80% 60% at 80% 0%, color-mix(in oklab, var(--wine) 30%, transparent), transparent 70%),
+    var(--obsidian);
+}
+body:has(.list-mode) {
+  overflow: auto;
+}
+.list-mode__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-5) clamp(var(--space-4), 4vw, var(--space-7));
+}
+.list-mode__main {
+  display: grid;
+  gap: var(--space-5);
+  width: min(560px, 100% - 2 * var(--space-4));
+  margin: var(--space-6) auto var(--space-7);
+}
+.list-mode__title {
+  font-size: var(--fs-hero);
+}
+.list-mode__note {
+  margin: 0;
+  color: var(--ivory-72);
+}
+
+@media (max-width: 767px) {
+  /* Acima do crédito do mapa (botão de 44 px no canto inferior). */
+  .progress {
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: calc(44px + var(--space-4));
+    width: auto;
+  }
+  .city-bar {
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: calc(44px + var(--space-4));
+    translate: none;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .city-bar__actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: stretch;
+  }
+  .city-bar__actions .btn-gold {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+  .city-bar__actions .btn-ghost {
+    justify-content: center;
+    padding: 0 var(--space-3);
+  }
+  /* No celular a gaveta vira folha inferior (alturas finais na Fase 4). */
+  .drawer {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 62dvh;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+  }
+}
+.list-mode__section {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--hairline);
+}
+.list-mode__section h2 {
+  font-size: var(--fs-title);
+}
+.list-mode__proposal {
+  padding: var(--space-5);
+  border-radius: var(--radius-l);
+  border: 1px solid color-mix(in oklab, var(--gold) 40%, transparent);
+  background: color-mix(in oklab, var(--graphite) 80%, transparent);
+}
+.list-mode__map {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.list-mode__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+}
+.list-mode__table caption {
+  caption-side: bottom;
+  padding-top: var(--space-2);
+  text-align: left;
+  font-size: 12px;
+  color: var(--ivory-52);
+}
+.list-mode__table th,
+.list-mode__table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+}
+.list-mode__table thead th {
+  font-size: 12px;
+  color: var(--gold);
+}
