@@ -7,18 +7,15 @@ import { GlobeHalo, GlobeShade } from './map/GlobeLight'
 import { Sweep } from './map/Sweep'
 import { addOutlineLayers, flightDuration, flyToTarget, revealOutline, setOutline, targetFor, type CameraTarget } from './map/flight'
 import { Brand } from './components/Brand'
-import { DemoBadge } from './components/DemoBadge'
 import { CitySearch } from './components/CitySearch'
 import { ProcessSteps } from './components/ProcessSteps'
 import { ListFallback } from './components/ListFallback'
 import { LocalView } from './features/LocalView'
 import { useLocal } from './state/local'
-import { LIVE_PLACES, isSceneDistrict } from './providers/overture'
 import { useOps } from './state/ops'
 import { loadDistricts, territoryCache } from './providers/territory'
-import { demoSearchMetrics } from './providers/demo'
-import { LIVE_SEARCH, googleAdsMetrics, hasKeywords, liveError, useLiveScenario, type PlacesShown } from './providers/googleAds'
-import { scenarios } from './data/scenarios'
+import { googleAdsMetrics, useLiveScenario } from './providers/googleAds'
+import { appScenario } from './data/scenarios'
 import type { AreaFeature, Municipality } from './providers/types'
 import { useRadar } from './state/store'
 import { useReducedMotion } from './hooks/useReducedMotion'
@@ -41,21 +38,12 @@ export default function App() {
   const [noWebGL, setNoWebGL] = useState(false)
   const reduced = useReducedMotion()
 
-  const { scenarioId, cityCode, phase, steps, setCity, setPhase, startSteps, step, registerVisit } = useRadar()
-  const scenario = scenarios[(params.get('cenario') as 'msa' | 'v1') ?? scenarioId] ?? scenarios[scenarioId]
-  // Buscas do Google Ads pela rota local do servidor; ?buscas=demo volta às sintéticas.
-  const metrics = useMemo(
-    () => (LIVE_SEARCH && hasKeywords(scenario) ? googleAdsMetrics(scenario, (c) => territoryCache.getMunicipality(c)) : demoSearchMetrics(scenario)),
-    [scenario],
-  )
+  const { cityCode, phase, steps, setCity, setPhase, startSteps, step, registerVisit } = useRadar()
+  const scenario = appScenario
+  // Buscas do Google Ads pela rota /api/buscas do servidor.
+  const metrics = useMemo(() => googleAdsMetrics(scenario, (c) => territoryCache.getMunicipality(c)), [scenario])
   const city = cityCode ? (territoryCache.getMunicipality(cityCode) ?? null) : null
   const view = useLiveScenario(scenario, city)
-  const shownDistrict = useLocal((s) => (s.step === 'partners' || s.step === 'proposal' ? s.district : null))
-  // Locais fictícios só existem no bairro da cena; fora dele, locais reais (Overture) ou nenhum.
-  const placesShown: PlacesShown =
-    !city || !shownDistrict ? (city && scenario.scene?.cityCode === city.code && !shownDistrict ? 'fictional' : 'none')
-    : isSceneDistrict(scenario, city.code, shownDistrict) ? 'fictional'
-    : LIVE_PLACES ? 'real' : 'none'
 
   // Sequência em andamento: a varredura espera este sinal; "Pular" o dispara na hora.
   const run = useRef({ id: 0, skip: false, sweepDone: () => {}, target: null as CameraTarget | null })
@@ -110,14 +98,7 @@ export default function App() {
     if (readings.some((r) => r.monthlyAverage != null)) {
       step({ id: 'search', label: `${productIds.length} produtos analisados`, detail: st.isDemo ? undefined : 'Buscas dos últimos 12 meses', status: 'done' })
     } else {
-      const why = LIVE_SEARCH ? liveError(city.code) : null
-      // Google fora do ar: cai para o cenário de demonstração, se ele cobre a cidade (o selo volta a "dados fictícios").
-      const fallback = why ? await demoSearchMetrics(scenario).getMetrics(city.code, productIds) : []
-      if (fallback.some((r) => r.monthlyAverage != null)) {
-        step({ id: 'search', label: 'Buscas reais indisponíveis agora', detail: 'Mostrando números de demonstração', status: 'warn' })
-      } else {
-        step({ id: 'search', label: 'Buscas municipais indisponíveis', detail: 'Você ainda pode encontrar parceiros aqui.', status: 'warn' })
-      }
+      step({ id: 'search', label: 'Buscas indisponíveis agora', detail: 'Você ainda pode encontrar parceiros aqui.', status: 'warn' })
     }
 
     // 3. Enquadramento final e varredura do ponteiro apontando para a cidade.
@@ -192,22 +173,13 @@ export default function App() {
     map.once('moveend', () => window.dispatchEvent(new Event('radar:refit')))
   }
 
-  // Reiniciar demonstração (seção 7): estado inicial, mesmo enquadramento, mesmos resultados.
+  // Limpar dados deste aparelho: volta ao estado inicial.
   const resetDemo = () => {
     useOps.getState().reset()
     useLocal.getState().reset()
     useRadar.getState().resetDemo()
     setEntering(false)
     backToGlobe()
-  }
-
-  // "Voltar à demonstração de Porto Alegre" (seção 7).
-  const goToDemoCity = () => {
-    const poa = territoryCache.getMunicipality('4314902')
-    if (!poa) return
-    setCity(poa.code)
-    useLocal.getState().reset()
-    void explore(poa)
   }
 
   if (FORCE_LIST || noWebGL) {
@@ -222,7 +194,6 @@ export default function App() {
 
       <header className="topbar">
         <Brand />
-        <DemoBadge places={placesShown} />
       </header>
       {baseDown && (
         <p className="basemap-down" role="status">
@@ -242,7 +213,7 @@ export default function App() {
           >
             {/* A marca já está no topo: aqui vai um fato concreto sobre o que o radar lê. */}
             <p className="opening__eyebrow">
-              {scenario.products.length} produtos Velmora{LIVE_SEARCH && hasKeywords(scenario) ? ' · buscas reais do Google' : ''}
+              {scenario.products.length} produtos Velmora · buscas reais do Google
             </p>
             <h1 className="opening__title">
               Onde vou
@@ -297,7 +268,6 @@ export default function App() {
           city={city}
           reduced={reduced}
           onBackToGlobe={backToGlobe}
-          onGoToDemoCity={goToDemoCity}
           onReset={resetDemo}
         />
       )}

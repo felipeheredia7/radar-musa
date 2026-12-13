@@ -35,9 +35,11 @@ interface Props {
   onTestAsCustomer: (token: string) => void
 }
 
-/** Proposta, aceite simulado e kit de divulgação (seções 1 e 5). */
-export function ProposalView({ scenario, product, partner, saleMode, onSaleMode, onBack, onClose, onTestAsCustomer }: Props) {
+/** Proposta, registro do aceite e kit de divulgação. */
+export function ProposalView({ product, partner, saleMode, onSaleMode, onBack, onClose, onTestAsCustomer }: Props) {
   const ops = useOps()
+  // Guarda o local para a fila de Hoje e a página da oferta.
+  useEffect(() => ops.remember(partner), [ops, partner])
   const status = ops.partners[partner.id]?.status ?? 'novo'
   const campaign: Campaign | undefined = ops.campaigns.find((c) => c.partnerId === partner.id && c.productId === product.id)
   const active = !!campaign && (status === 'ativo' || status === 'aceitou')
@@ -52,7 +54,7 @@ export function ProposalView({ scenario, product, partner, saleMode, onSaleMode,
   }
   const [toast, setToast] = useState<string | null>(null)
   const [fuDay, setFuDay] = useState(addDays(DEMO_TODAY, 1))
-  const [fuNote, setFuNote] = useState('A gerente pediu uma proposta na sexta')
+  const [fuNote, setFuNote] = useState('')
   useEffect(() => {
     if (!toast) return
     const t = setTimeout(() => setToast(null), 2200)
@@ -77,7 +79,6 @@ export function ProposalView({ scenario, product, partner, saleMode, onSaleMode,
       partner,
       product,
       saleMode,
-      refOverride: scenario.scene?.refs?.[`${partner.id}|${product.id}`],
       now: new Date().toISOString(),
     })
     ops.upsertCampaign(c)
@@ -145,6 +146,28 @@ export function ProposalView({ scenario, product, partner, saleMode, onSaleMode,
 
       {!active && (
         <>
+          <label className="proposal__seller">
+            Seu nome na abordagem e na arte
+            <input
+              type="text"
+              value={ops.sellerName}
+              maxLength={40}
+              autoComplete="given-name"
+              placeholder="Como os clientes te chamam"
+              onChange={(e) => ops.setSellerName(e.target.value)}
+            />
+          </label>
+          <label className="proposal__seller">
+            Seu WhatsApp com DDD (a página da oferta abre a conversa com você)
+            <input
+              type="tel"
+              inputMode="numeric"
+              value={ops.sellerPhone}
+              autoComplete="tel-national"
+              placeholder="51999998888"
+              onChange={(e) => ops.setSellerPhone(e.target.value)}
+            />
+          </label>
           <div className="proposal__box">
             <label className="proposal__label" htmlFor="approach">
               Texto da abordagem
@@ -160,7 +183,7 @@ export function ProposalView({ scenario, product, partner, saleMode, onSaleMode,
               Copiar abordagem
             </button>
             <button type="button" className="btn-ghost" onClick={simulateAccept}>
-              Simular aceite
+              O local aceitou
             </button>
           </div>
           <details className="more answer" open={status === 'retorno' || undefined}>

@@ -135,7 +135,7 @@ export function TodayView(p: Props) {
           Meu radar da semana
         </button>
         <button type="button" className="btn-link" onClick={p.onReset}>
-          Reiniciar demonstração
+          Limpar dados deste aparelho
         </button>
       </div>
     </div>

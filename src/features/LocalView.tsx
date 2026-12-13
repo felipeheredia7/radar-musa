@@ -8,9 +8,9 @@ import { analyzeCity } from '../engine/analysis'
 import { explainProduct } from '../engine/explain'
 import { fmtInt, fmtWindow } from '../engine/format'
 import { isCompatible, partnerCountByProduct, rankCandidates } from '../engine/partners'
-import { countByDistrict, scenePlaces, useCityPlaces } from '../providers/overture'
+import { countByDistrict, placesProvider, useCityPlaces } from '../providers/overture'
 import { DistrictPicker } from '../components/DistrictPicker'
-import { normalize, territoryCache, useDistricts } from '../providers/territory'
+import { areaName, normalize, territoryCache, useDistricts } from '../providers/territory'
 import { useLocal } from '../state/local'
 import { useNarrow } from '../hooks/useNarrow'
 import { addDistrictLayers, flyToDistrict, setDistrict } from '../map/district'
@@ -43,7 +43,6 @@ interface Props {
   city: Municipality
   reduced: boolean
   onBackToGlobe: () => void
-  onGoToDemoCity: () => void
   onReset: () => void
 }
 
@@ -60,7 +59,6 @@ const STATUS_SHORT: Partial<Record<PartnerStatus, string>> = {
   pausado: 'Pausado',
 }
 
-const DEMO_CITY = '4314902'
 
 /**
  * Vista local (seções 1, 4 e 5): o mapa domina a tela, produtos embaixo, detalhes na gaveta.
@@ -68,7 +66,7 @@ const DEMO_CITY = '4314902'
  */
 const MAX_PARTNERS = 12
 
-export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onGoToDemoCity, onReset }: Props) {
+export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onReset }: Props) {
   const narrow = useNarrow()
   const { step, productId, district, businessId, saleMode, onlyNew, open, close, selectProduct, selectDistrict, showPartners, openProposal, selectBusiness, setSaleMode } =
     useLocal()
@@ -95,8 +93,8 @@ export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onGoToD
   const onTalk = step === 'partners' || step === 'proposal'
 
   const analysis = useMemo(() => analyzeCity(scenario, city.code), [scenario, city.code])
-  // Bairro da cena: base fictícia; demais bairros: Overture Places.
-  const places = useMemo(() => scenePlaces(scenario), [scenario])
+  // Locais reais do Overture Places para qualquer bairro.
+  const places = useMemo(() => placesProvider(), [])
   const districts = useDistricts(city.code)
   const districtNames = useMemo(
     () => (districts?.features ?? []).map((f) => String(f.properties?.name)).sort((a, b) => a.localeCompare(b, 'pt-BR')),
@@ -207,18 +205,27 @@ export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onGoToD
   }
 
   // ───────── Minhas clientes ─────────
-  const directory = useMemo(() => (scenario.scene?.businesses ?? []) as DemoBusiness[], [scenario])
+  // Locais reais já abordados, com os produtos compatíveis pelo segmento.
+  const known = useOps((s) => s.known)
+  const directory = useMemo<DemoBusiness[]>(
+    () =>
+      Object.values(known).map((b) => ({
+        ...b,
+        compatibleProducts: scenario.products.filter((p) => p.partnerSegments.some((x) => x.segment === b.segment)).map((p) => p.id),
+      })),
+    [known, scenario.products],
+  )
   const [days, setDays] = useState<30 | 90>(30)
   const { window: custWindow, history, cells: shownCells, unknownRegion, historyFrom, districts: custDistricts } = useCustomers(scenario, city.code, days)
   const [custDistrict, setCustDistrict] = useState<string | null>(null)
   const cityPlaces = useCityPlaces(city.code)
-  const placeCounts = useMemo(() => countByDistrict(cityPlaces, (product?.partnerSegments ?? []).map((s) => s.segment), scenario), [cityPlaces, product, scenario])
+  const placeCounts = useMemo(() => countByDistrict(cityPlaces, (product?.partnerSegments ?? []).map((s) => s.segment)), [cityPlaces, product])
   // Atalhos: bairro da cena, bairros das clientes e os com mais parceiros para o produto.
   const suggestedDistricts = useMemo(() => {
-    const base = [...(scenario.scene?.cityCode === city.code ? [scenario.scene.district] : []), ...custDistricts]
+    const base = [...custDistricts]
     const top = [...placeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n)
     return [...new Set([...base, ...top])].slice(0, Math.max(4, new Set(base).size))
-  }, [scenario.scene, city.code, custDistricts, placeCounts])
+  }, [custDistricts, placeCounts])
   const activeCustDistrict = custDistrict && custDistricts.includes(custDistrict) ? custDistrict : (custDistricts[0] ?? null)
 
   /** Sugestão concreta a partir das compradoras do produto (células já protegidas). */
@@ -282,9 +289,8 @@ export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onGoToD
   // ───────── Hoje ─────────
   useEffect(() => {
     if (step !== 'today') return
-    if (!district && scenario.scene?.cityCode === city.code) selectDistrict(scenario.scene.district)
     if (!productId && leaderId) useLocal.setState({ productId: leaderId })
-  }, [step, district, productId, leaderId, scenario, city.code, selectDistrict])
+  }, [step, productId, leaderId])
   const tasks = useMemo(
     () =>
       buildToday({
@@ -309,8 +315,9 @@ export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onGoToD
   }, [step, tasks, onTalk, candidates])
 
   const goProposal = (bid: string, pid: string) => {
-    const b = directory.find((x) => x.id === bid)
+    const b = businesses.find((x) => x.id === bid) ?? directory.find((x) => x.id === bid)
     if (!b) return
+    useOps.getState().remember(b)
     useLocal.setState({ productId: pid, district: b.districtName, businessId: bid, step: 'proposal', onlyNew: false })
     flyDistrict(featureOf(b.districtName))
   }
@@ -360,7 +367,6 @@ export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onGoToD
 
   useEffect(() => () => setDistrict(map, null), [map])
 
-  const cityHasScene = scenario.scene?.cityCode === city.code
   const explanation = product && analysis ? explainProduct(analysis, product.id, product.shortName, city.name) : null
   const metric = analysis?.products.find((p) => p.productId === productId)
 
@@ -579,7 +585,18 @@ export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onGoToD
 
               {saleMode === 'estoque' && product && (useOps.getState().stock[product.id] ?? 0) === 0 && (
                 <div className="stock-warn" role="status">
-                  <p>Você não tem {product.shortName} em estoque local. Teste como afiliada ou reponha antes de prometer pronta entrega.</p>
+                  <p>Sem {product.shortName} no seu estoque local. Informe quantas unidades você tem, ou venda como afiliada.</p>
+                  <label className="stock-warn__units">
+                    Unidades em mãos
+                    <input
+                      type="number"
+                      min={0}
+                      max={999}
+                      inputMode="numeric"
+                      defaultValue={0}
+                      onChange={(e) => useOps.getState().setStock(product.id, Number(e.target.value) || 0)}
+                    />
+                  </label>
                   <button type="button" className="btn-ghost" onClick={() => setSaleMode('afiliada')}>
                     Vender como afiliada
                   </button>
@@ -600,11 +617,6 @@ export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onGoToD
                 ) : (
                   <div className="empty">
                     <p>Ainda não temos os bairros de {city.name}.</p>
-                    {!cityHasScene && (
-                      <button type="button" className="btn-ghost" onClick={onGoToDemoCity}>
-                        Voltar à demonstração de Porto Alegre
-                      </button>
-                    )}
                   </div>
                 )}
               </div>
@@ -637,7 +649,7 @@ export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onGoToD
                   <h2 className="partners-title" aria-live="polite">
                     {allCandidates.length > candidates.length ? `${candidates.length} de ${allCandidates.length} lugares` : `${candidates.length} ${candidates.length === 1 ? 'lugar' : 'lugares'}`}
                     {onlyNew ? ' ainda não abordados' : ''} para {product.shortName}
-                    <span> em {district}</span>
+                    <span> em {areaName(district, city.name)}</span>
                   </h2>
                   {candidates.length > 0 ? (
                     <PartnerList
@@ -657,27 +669,9 @@ export function LocalView({ map, scenario, city, reduced, onBackToGlobe, onGoToD
                   ) : (
                     <div className="empty">
                       {businesses.length === 0 ? (
-                        <p>Nenhum estabelecimento cadastrado em {district} na base de locais.</p>
+                        <p>Nenhum estabelecimento cadastrado em {areaName(district, city.name)} na base de locais.</p>
                       ) : (
                         <p>Nenhum estabelecimento compatível com {product.shortName} aqui. Tente outro produto.</p>
-                      )}
-                      {cityHasScene && district !== scenario.scene?.district && (
-                        <button
-                          type="button"
-                          className="btn-ghost"
-                          onClick={() => {
-                            const f = districts?.features.find((x) => x.properties?.name === scenario.scene!.district)
-                            selectDistrict(scenario.scene!.district)
-                            if (f) flyToDistrict(map, f as Feature<Polygon | MultiPolygon>, { top: 30, left: 30, right: 30, bottom: 30 }, reduced)
-                          }}
-                        >
-                          Ver {scenario.scene?.district}
-                        </button>
-                      )}
-                      {!cityHasScene && city.code !== DEMO_CITY && (
-                        <button type="button" className="btn-ghost" onClick={onGoToDemoCity}>
-                          Voltar à demonstração de Porto Alegre
-                        </button>
                       )}
                     </div>
                   )}

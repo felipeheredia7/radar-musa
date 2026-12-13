@@ -10,11 +10,13 @@ import type { AreaFeature, Municipality, TerritoryProvider } from './types'
 const muni = municipalitiesJson as { rows: Municipality[]; fetchedAt: string; populationYear: number }
 const outlines = outlinesJson as unknown as { features: AreaFeature[] }
 
-// Bairros do OpenStreetMap (scripts/osm_bairros.py), um arquivo por cidade, carregado quando a cidade abre
-// (fora do carregamento inicial). Em Porto Alegre, Moinhos de Vento e Rio Branco vêm do arquivo original
-// da cena, sem alteração, para a gravação manter o enquadramento.
+// Bairros reais (Overture Divisions, origem OpenStreetMap) de todos os municípios que os têm
+// (scripts/overture_brasil.py → public/bairros/{ibge}.json), baixados quando a cidade abre.
 type Districts = FeatureCollection<Polygon | MultiPolygon>
-const districtFiles = import.meta.glob<{ default: unknown }>('../data/territory/districts-*.json')
+/** Cidade sem polígonos de bairro: a cidade inteira vira uma área só. */
+export const WHOLE_CITY = 'Toda a cidade'
+/** Nome da área para frases: "em Moinhos de Vento", ou o nome da cidade quando é a cidade inteira. */
+export const areaName = (district: string, cityName: string) => (district === WHOLE_CITY ? cityName : district)
 const districtsByMunicipality = new Map<string, Districts>()
 const districtJobs = new Map<string, Promise<Districts | undefined>>()
 
@@ -23,14 +25,20 @@ export function loadDistricts(code: string): Promise<Districts | undefined> {
   if (have) return Promise.resolve(have)
   let job = districtJobs.get(code)
   if (!job) {
-    const file = districtFiles[`../data/territory/districts-${code}.json`]
-    job = file
-      ? file().then((m) => {
-          const d = m.default as Districts
-          districtsByMunicipality.set(code, d)
-          return d
-        })
-      : Promise.resolve(undefined)
+    job = fetch(`${import.meta.env.BASE_URL}bairros/${code}.json`)
+      .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? (r.json() as Promise<Districts>) : undefined))
+      .then(async (d) => {
+        if (!d) {
+          const outline = await territoryCache.getOutline(code)
+          if (outline) d = { type: 'FeatureCollection', features: [{ ...outline, properties: { ...outline.properties, name: WHOLE_CITY } }] }
+        }
+        if (d) districtsByMunicipality.set(code, d)
+        return d
+      })
+      .catch(() => {
+        districtJobs.delete(code) // falha de rede: tenta de novo na próxima vez
+        return undefined
+      })
     districtJobs.set(code, job)
   }
   return job

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Scenario } from '../data/scenarios'
 import type { Business, Municipality } from '../providers/types'
-import { territoryCache, useDistricts } from '../providers/territory'
-import { LIVE_PLACES, countByDistrict, isSceneDistrict, scenePlaces, useCityPlaces } from '../providers/overture'
+import { areaName, territoryCache, useDistricts } from '../providers/territory'
+import { countByDistrict, placesProvider, useCityPlaces } from '../providers/overture'
 import { DistrictPicker } from './DistrictPicker'
 import { analyzeCity } from '../engine/analysis'
 import { useLiveScenario } from '../providers/googleAds'
@@ -15,7 +15,6 @@ import { PhonePreview } from '../features/OfferPage'
 import { useCustomers } from '../features/useCustomers'
 import { Brand } from './Brand'
 import { CitySearch } from './CitySearch'
-import { DemoBadge } from './DemoBadge'
 import { RankingList } from './RankingList'
 import { PartnerList } from './PartnerList'
 
@@ -48,9 +47,9 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
   const [proposal, setProposal] = useState<string | null>(null)
   const [phoneToken, setPhoneToken] = useState<string | null>(null)
   const partners = useOps((s) => s.partners)
-  const places = useMemo(() => scenePlaces(scenario), [scenario])
+  const places = useMemo(() => placesProvider(), [])
   const cityPlaces = useCityPlaces(city?.code ?? null)
-  const placeCounts = useMemo(() => countByDistrict(cityPlaces, (product?.partnerSegments ?? []).map((s) => s.segment), scenario), [cityPlaces, product, scenario])
+  const placeCounts = useMemo(() => countByDistrict(cityPlaces, (product?.partnerSegments ?? []).map((s) => s.segment)), [cityPlaces, product])
 
   useEffect(() => {
     if (!city || !district) return
@@ -90,7 +89,6 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
     <div className="list-mode grain">
       <header className="list-mode__top">
         <Brand />
-        <DemoBadge places={!city || !district ? 'none' : isSceneDistrict(scenario, city.code, district) ? 'fictional' : LIVE_PLACES ? 'real' : 'none'} />
       </header>
       <main className="list-mode__main">
         <h1 className="list-mode__title">
@@ -125,7 +123,6 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
                 <DistrictPicker
                   names={districts}
                   suggested={[
-                    ...(scenario.scene?.cityCode === city.code ? [scenario.scene.district] : []),
                     ...customers.districts,
                     ...[...placeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n),
                   ].filter((n, i, a) => a.indexOf(n) === i).slice(0, 4)}
@@ -144,7 +141,7 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
               {product && district && (
                 <>
                   <p className="partners-title" aria-live="polite">
-                    {allCandidates.length > candidates.length ? `${candidates.length} de ${allCandidates.length} lugares` : `${candidates.length} ${candidates.length === 1 ? 'lugar' : 'lugares'}`} para {product.shortName} em {district}
+                    {allCandidates.length > candidates.length ? `${candidates.length} de ${allCandidates.length} lugares` : `${candidates.length} ${candidates.length === 1 ? 'lugar' : 'lugares'}`} para {product.shortName} em {areaName(district, city.name)}
                   </p>
                   {candidates.length ? (
                     <PartnerList

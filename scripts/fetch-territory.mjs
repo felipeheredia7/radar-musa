@@ -6,7 +6,6 @@ import osmtogeojson from 'osmtogeojson'
 
 const OUT = new URL('../src/data/territory/', import.meta.url)
 const IBGE = 'https://servicodados.ibge.gov.br/api'
-const OVERPASS = 'https://overpass-api.de/api/interpreter'
 const UA = { 'User-Agent': 'radar-musa-dev/0.1 (dados em cache local)' }
 
 // Municípios com mapa detalhado na primeira versão.
@@ -65,31 +64,6 @@ async function outline(code) {
   return { type: 'Feature', properties: { code, source: 'IBGE Malhas v3' }, bbox: bbox(geom), geometry: geom }
 }
 
-async function districts() {
-  const names = DISTRICTS.map((n) => n.replace(/"/g, '')).join('|')
-  const q = `[out:json][timeout:60];
-area["boundary"="administrative"]["name"="Porto Alegre"]["admin_level"="8"]->.poa;
-relation["boundary"="administrative"]["name"~"^(${names})$"](area.poa);
-out geom;`
-  const osm = await getJson(OVERPASS, {
-    method: 'POST',
-    body: new URLSearchParams({ data: q }),
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-  })
-  const fc = osmtogeojson(osm)
-  const features = fc.features
-    .filter((f) => f.geometry && /Polygon/.test(f.geometry.type))
-    .map((f) => {
-      const geom = roundCoords(f.geometry)
-      return {
-        type: 'Feature',
-        properties: { name: f.properties.name, osmId: f.properties.id, municipalityCode: '4314902', source: 'OpenStreetMap (ODbL)' },
-        bbox: bbox(geom),
-        geometry: geom,
-      }
-    })
-  return { type: 'FeatureCollection', attribution: '© colaboradores do OpenStreetMap', fetchedAt: new Date().toISOString(), features }
-}
 
 await mkdir(OUT, { recursive: true })
 const save = (name, data) => writeFile(new URL(name, OUT), JSON.stringify(data))
@@ -103,6 +77,4 @@ for (const f of FOCUS) outlines.push({ ...(await outline(f.code)), id: f.slug })
 await save('outlines.json', { type: 'FeatureCollection', features: outlines })
 console.log(`contornos: ${outlines.map((o) => o.id).join(', ')}`)
 
-const d = await districts()
-await save('districts-4314902.json', d) // versão completa: scripts/osm_bairros.py
-console.log(`bairros: ${d.features.map((f) => f.properties.name).join(', ') || 'nenhum encontrado'}`)
+// Bairros de todos os municípios: scripts/overture_brasil.py.

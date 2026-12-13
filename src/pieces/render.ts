@@ -82,24 +82,6 @@ function fit(ctx: CanvasRenderingContext2D, text: string, font: (px: number) => 
   return px
 }
 
-function demoTag(ctx: CanvasRenderingContext2D, cx: number, y: number, dark = true) {
-  // As peças (Story, balcão, semana) não mostram buscas: o selo é sempre o da demonstração.
-  const text = 'Demonstração · dados fictícios'
-  ctx.font = `700 30px ${UI}`
-  const w = ctx.measureText(text).width + 64
-  ctx.fillStyle = dark ? 'rgba(8,7,7,0.72)' : 'rgba(118,22,41,0.1)'
-  ctx.strokeStyle = dark ? 'rgba(229,182,88,0.5)' : 'rgba(118,22,41,0.45)'
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.roundRect(cx - w / 2, y - 28, w, 56, 28)
-  ctx.fill()
-  ctx.stroke()
-  ctx.fillStyle = dark ? color.champagne : color.wine
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(text, cx, y + 1)
-}
-
 export interface StoryInput {
   partnerName: string
   product: Product
@@ -191,7 +173,6 @@ export async function renderStory(input: StoryInput): Promise<HTMLCanvasElement>
   ctx.fillText(`Atendimento: ${input.sellerName}`, w / 2, 1612)
 
   // Identificação da demo dentro da área útil, acima do nome do parceiro.
-  demoTag(ctx, w / 2, safeTop + 50)
 
   if (input.proposal) {
     ctx.save()
@@ -269,7 +250,6 @@ export async function renderCounter(input: CounterInput): Promise<HTMLCanvasElem
   ctx.fillStyle = 'rgba(8,7,7,0.65)'
   ctx.fillText(`Ref. ${input.ref} · atendimento pelo WhatsApp`, w / 2, y0 + size + 120)
 
-  demoTag(ctx, w / 2, h - 70, false)
   return c
 }
 
@@ -456,6 +436,5 @@ export async function renderWeekly(input: WeeklyInput): Promise<HTMLCanvasElemen
   ctx.font = `500 30px ${UI}`
   ctx.fillStyle = 'rgba(255,247,238,0.6)'
   ctx.fillText(`${input.sellerName} · Radar Musa · MSA`, w / 2, 1590)
-  demoTag(ctx, w / 2, safeTop + 120)
   return c
 }

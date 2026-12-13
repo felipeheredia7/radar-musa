@@ -3,12 +3,12 @@ import { persist } from 'zustand/middleware'
 import type { PartnerStatus } from '../engine/partners'
 import type { Campaign } from '../engine/campaign'
 import { addEvent, emptyLog, type EventLog, type OperationEvent } from '../engine/events'
-import { DEMO_ACCOUNT, DEMO_TODAY } from '../data/scenarios/history'
+import { DEMO_ACCOUNT } from '../data/scenarios/history'
 import type { CustomerRequest } from '../engine/today'
-import type { LngLat } from '../providers/types'
+import type { Business, LngLat } from '../providers/types'
 
-// Operação da aluna na demo: situação dos parceiros, campanhas e eventos executados.
-// Persistido localmente; "Reiniciar demonstração" volta ao estado inicial (seção 7).
+// Operação da revendedora: situação dos parceiros, campanhas e eventos executados.
+// Persistido neste aparelho. Começa vazio: nada aqui é dado de demonstração.
 
 export interface PartnerRecord {
   status: PartnerStatus
@@ -23,9 +23,13 @@ export interface PartnerRecord {
 interface OpsState {
   accountId: string
   sellerName: string
+  /** WhatsApp da revendedora, só dígitos com DDD (a página da oferta abre a conversa com ele). */
+  sellerPhone: string
   /** Unidades em estoque local na área, por produto (valida "pronta entrega"). */
   stock: Record<string, number>
   partners: Record<string, PartnerRecord>
+  /** Locais reais com que a revendedora já interagiu (para a fila de Hoje e as propostas). */
+  known: Record<string, Business>
   campaigns: Campaign[]
   /** Eventos executados durante a demo (o histórico fictício fica à parte). */
   events: OperationEvent[]
@@ -41,43 +45,28 @@ interface OpsState {
   setCampaignStatus: (id: string, status: Campaign['status']) => void
   record: (e: OperationEvent) => boolean
   setSellerName: (name: string) => void
+  setSellerPhone: (phone: string) => void
+  setStock: (productId: string, units: number) => void
   scheduleFollowUp: (businessId: string, day: string, note: string) => void
   refuse: (businessId: string, note?: string) => void
   resolveRequest: (id: string) => void
   markKit: (campaignId: string) => void
+  remember: (b: Business) => void
   reset: () => void
 }
 
 const initial = {
   accountId: DEMO_ACCOUNT,
-  sellerName: 'Camila',
-  stock: { 'VEL-BS-DGI': 6, 'VEL-GL-DOM': 4, 'VEL-CR-GUM': 0 } as Record<string, number>,
+  sellerName: '',
+  sellerPhone: '',
+  stock: {} as Record<string, number>,
   partners: {} as Record<string, PartnerRecord>,
+  known: {} as Record<string, Business>,
   campaigns: [] as Campaign[],
   events: [] as OperationEvent[],
-  // Duas mensagens fictícias que chegaram hoje; ficam fora do histórico de 30 dias completos.
-  requests: [
-    {
-      id: 'req-0231',
-      customerId: 'cli-0231',
-      productId: 'VEL-GL-DOM',
-      district: 'Moinhos de Vento',
-      note: 'Perguntou o valor do Gloss',
-      receivedAt: `${DEMO_TODAY}T08:42:00-03:00`,
-      status: 'aguardando',
-    },
-    {
-      id: 'req-0236',
-      customerId: 'cli-0236',
-      productId: 'VEL-BS-DGI',
-      district: 'Rio Branco',
-      note: 'Quer receber no sábado',
-      receivedAt: `${DEMO_TODAY}T09:15:00-03:00`,
-      status: 'aguardando',
-    },
-  ] as CustomerRequest[],
+  requests: [] as CustomerRequest[],
   kitDelivered: {} as Record<string, string>,
-  origin: [-51.2031, -30.0262] as LngLat,
+  origin: null as LngLat | null,
 }
 
 const nowIso = () => new Date().toISOString()
@@ -118,6 +107,8 @@ export const useOps = create<OpsState>()(
         return res.created
       },
       setSellerName: (sellerName) => set({ sellerName }),
+      setStock: (productId, units) => set((s) => ({ stock: { ...s.stock, [productId]: Math.max(0, Math.min(999, Math.floor(units))) } })),
+      setSellerPhone: (phone) => set({ sellerPhone: phone.replace(/\D/g, '').slice(0, 11) }),
       // Adiar exige data; o retorno some da fila até o dia combinado.
       scheduleFollowUp: (id, day, note) =>
         set((s) => {
@@ -149,28 +140,14 @@ export const useOps = create<OpsState>()(
         }),
       resolveRequest: (id) => set((s) => ({ requests: s.requests.map((r) => (r.id === id ? { ...r, status: 'atendida' } : r)) })),
       markKit: (campaignId) => set((s) => ({ kitDelivered: { ...s.kitDelivered, [campaignId]: nowIso() } })),
-      reset: () =>
-        set({
-          ...initial,
-          partners: {},
-          campaigns: [],
-          events: [],
-          requests: initial.requests.map((r) => ({ ...r })),
-          kitDelivered: {},
-        }),
+      remember: (b) => set((s) => (s.known[b.id] ? s : { known: { ...s.known, [b.id]: b } })),
+      reset: () => set({ ...initial, partners: {}, known: {}, campaigns: [], events: [], requests: [], kitDelivered: {} }),
     }),
     {
       name: 'radar-musa-ops',
-      version: 1,
-      // As duas mensagens da cena continuam chegando "hoje" enquanto ninguém as atende.
-      merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<typeof current>
-        const seeded = new Map(initial.requests.map((r) => [r.id, r.receivedAt]))
-        const requests = (p.requests ?? current.requests).map((r) =>
-          seeded.has(r.id) && r.status === 'aguardando' ? { ...r, receivedAt: seeded.get(r.id)! } : r,
-        )
-        return { ...current, ...p, requests }
-      },
+      // Versão 2: descarta o estado da demonstração (nome, estoque e mensagens fictícias).
+      version: 2,
+      migrate: () => ({}) as OpsState,
     },
   ),
 )

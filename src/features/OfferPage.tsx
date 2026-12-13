@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { scenarios } from '../data/scenarios'
+import { appScenario } from '../data/scenarios'
 import { customerMessage, offerLine, type CampaignChannel } from '../engine/campaign'
 import { useOps } from '../state/ops'
 import { ProductArt } from '../components/ProductArt'
-import { DemoBadge } from '../components/DemoBadge'
 import { useModalFocus } from '../hooks/useModalFocus'
 
 /**
@@ -14,14 +13,16 @@ import { useModalFocus } from '../hooks/useModalFocus'
 export function OfferPage({ token, preview = false }: { token: string; preview?: boolean }) {
   const campaign = useOps((s) => s.campaigns.find((c) => c.tokens.status === token || c.tokens.balcao === token))
   const stock = useOps((s) => s.stock)
-  const sellerName = useOps((s) => s.sellerName)
+  const sellerName = useOps((s) => s.sellerName.trim()) || 'a revendedora'
+  const sellerPhone = useOps((s) => s.sellerPhone)
   const record = useOps((s) => s.record)
   const [sent, setSent] = useState(false)
   const viewed = useRef(false)
 
-  const scenario = scenarios.msa
+  const scenario = appScenario
   const product = campaign && scenario.products.find((p) => p.id === campaign.productId)
-  const partner = campaign && scenario.scene?.businesses.find((b) => b.id === campaign.partnerId)
+  const known = useOps((s) => s.known)
+  const partner = campaign ? known[campaign.partnerId] : undefined
   const channel: CampaignChannel | null = campaign ? (campaign.tokens.status === token ? 'status' : 'balcao') : null
 
   // Visualização conta uma vez por abertura; a prévia de teste fica fora das métricas.
@@ -44,7 +45,6 @@ export function OfferPage({ token, preview = false }: { token: string; preview?:
   if (!campaign || !product || !partner) {
     return (
       <main className="offer offer--missing">
-        <DemoBadge plain />
         <h1>Oferta não encontrada</h1>
         <p>Este link não corresponde a uma oferta ativa.</p>
       </main>
@@ -68,11 +68,12 @@ export function OfferPage({ token, preview = false }: { token: string; preview?:
       isPreview: preview,
     })
     setSent(true)
+    // Abre a conversa real no WhatsApp da revendedora, com a mensagem e a referência da indicação.
+    if (sellerPhone.length >= 10) window.open(`https://wa.me/55${sellerPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
   }
 
   return (
     <main className="offer">
-      <DemoBadge className="offer__badge" plain />
       <p className="offer__eyebrow">Indicação de {partner.name}</p>
       <div className="offer__art">
         {product.image ? (

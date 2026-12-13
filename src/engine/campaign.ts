@@ -96,7 +96,8 @@ export function customerMessage(product: Product, partner: Business, ref: string
 export function approachText(sellerName: string, product: Product, partner: Business, mode: SaleMode): string {
   const service =
     mode === 'estoque' ? 'Eu respondo às clientes e combino as entregas.' : 'Eu respondo às clientes e envio o link de compra.'
-  return `Oi, sou a ${sellerName}, aqui da região. Pensei em montar uma arte do ${product.shortName} com o nome do ${partner.name} pra vocês divulgarem no Status. ${service} Posso te mostrar uma prévia?`
+  const hello = sellerName.trim() ? `Oi, sou a ${sellerName.trim()}, aqui da região.` : 'Oi! Sou revendedora aqui da região.'
+  return `${hello} Pensei em montar uma arte do ${product.shortName} com o nome do ${partner.name} pra vocês divulgarem no Status. ${service} Posso te mostrar uma prévia?`
 }
 
 /** Frase da peça. Só condições aprovadas: sem preço, desconto ou promessa não cadastrada. */

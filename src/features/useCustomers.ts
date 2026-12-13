@@ -1,20 +1,22 @@
 import { useMemo } from 'react'
 import type { Scenario } from '../data/scenarios'
-import { DEMO_TODAY, historyEvents } from '../data/scenarios/history'
+import { DEMO_TODAY } from '../data/scenarios/history'
+import type { OperationEvent } from '../engine/events'
 import { completeDaysWindow } from '../engine/dates'
 import { addEvents, customerAreas, emptyLog, UNKNOWN_REGION } from '../engine/events'
 import { suppressCells } from '../engine/suppression'
 import { useOps } from '../state/ops'
 
 /**
- * Camada "Minhas clientes" da conta: histórico fictício da cena + eventos da demo,
+ * Camada "Minhas clientes" da conta: eventos registrados pela própria revendedora,
  * em dias completos, já com a proteção de poucos dados. Mapa e lista usam o mesmo cálculo.
  */
-export function useCustomers(scenario: Scenario, cityCode: string, days: 30 | 90) {
+export function useCustomers(_scenario: Scenario, _cityCode: string, days: 30 | 90) {
   const opsEvents = useOps((s) => s.events)
   const accountId = useOps((s) => s.accountId)
   const window = useMemo(() => completeDaysWindow(DEMO_TODAY, days), [days])
-  const history = useMemo(() => (scenario.scene?.cityCode === cityCode ? historyEvents(scenario) : []), [scenario, cityCode])
+  // Sem histórico importado: só o que a revendedora registra no app.
+  const history = useMemo<OperationEvent[]>(() => [], [])
   const raw = useMemo(
     () => customerAreas(addEvents(emptyLog(), [...history, ...opsEvents]), { accountId, window }),
     [history, opsEvents, accountId, window],

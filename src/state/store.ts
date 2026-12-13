@@ -32,7 +32,7 @@ export const useRadar = create<RadarState>()(
   persist(
     (set) => ({
       scenarioId: DEFAULT_SCENARIO,
-      cityCode: '4314902',
+      cityCode: null,
       visits: 0,
       phase: 'globe',
       steps: [],
@@ -49,11 +49,13 @@ export const useRadar = create<RadarState>()(
           return { steps }
         }),
       registerVisit: () => set((st) => ({ visits: st.visits + 1 })),
-      resetDemo: () => set({ scenarioId: DEFAULT_SCENARIO, cityCode: '4314902', visits: 0, phase: 'globe', steps: [] }),
+      resetDemo: () => set({ scenarioId: DEFAULT_SCENARIO, cityCode: null, visits: 0, phase: 'globe', steps: [] }),
     }),
     {
       name: 'radar-musa',
-      version: 1,
+      // Versão 2: a cidade deixa de começar em Porto Alegre.
+      version: 2,
+      migrate: () => ({ cityCode: null, visits: 0 }) as unknown as RadarState,
       partialize: (s) => ({ scenarioId: s.scenarioId, cityCode: s.cityCode, visits: s.visits }),
     },
   ),

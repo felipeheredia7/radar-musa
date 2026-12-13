@@ -5,10 +5,8 @@ import type { Municipality, SearchMetric, SearchMetricsProvider } from './types'
 
 // Buscas reais do Google Ads (Keyword Planner), lidas pela rota local /api/buscas.
 // O navegador nunca vê credenciais: só pede os volumes de uma cidade.
-// Padrão do app (decisão para a gravação do webinário). ?buscas=demo volta às buscas fictícias.
-// Locais, clientes e pedidos continuam fictícios.
 
-export const LIVE_SEARCH = typeof location !== 'undefined' && new URLSearchParams(location.search).get('buscas') !== 'demo'
+export const LIVE_SEARCH = true
 
 /** Só cenários com termos de busca no catálogo (o v1 do copywriter não tem). */
 export const hasKeywords = (scenario: Scenario) => scenario.products.some((p) => p.catalog?.keywords?.length)
@@ -127,24 +125,6 @@ export const liveError = (code: string) => {
 /** A cidade está mostrando buscas reais agora (consulta ao Google concluída)? */
 export const isLiveCity = (code: string | null | undefined) =>
   LIVE_SEARCH && !!code && useLiveSearch.getState().byCity[code]?.status === 'ok'
-
-/**
- * Texto do selo: diz "reais" só para o que é real na tela agora.
- * Buscas: quando os números da cidade vieram do Google. Locais: quando o bairro mostrado vem do Overture.
- * Clientes, pedidos e mensagens são sempre fictícios.
- */
-/** Locais na tela: reais (Overture), fictícios (bairro da cena) ou nenhum. */
-export type PlacesShown = 'real' | 'fictional' | 'none'
-
-export function badgeLabel(realSearch: boolean, places: PlacesShown = 'fictional') {
-  if (realSearch && places === 'real') return 'Buscas e locais reais · clientes fictícios'
-  if (realSearch && places === 'fictional') return 'Buscas reais · locais e clientes fictícios'
-  if (realSearch) return 'Buscas reais · clientes fictícios'
-  if (places === 'real') return 'Locais reais · buscas e clientes fictícios'
-  return 'Demonstração · dados fictícios'
-}
-
-export const demoLabelFor = (code: string | null | undefined, places: PlacesShown = 'fictional') => badgeLabel(isLiveCity(code), places)
 
 /** Versão reativa, para componentes. */
 export function useIsLiveCity(code: string | null | undefined) {

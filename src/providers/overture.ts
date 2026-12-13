@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react'
-import type { Scenario } from '../data/scenarios/types'
-import { demoPlaces } from './demo'
-import { normalize } from './territory'
+import { WHOLE_CITY, normalize } from './territory'
 import type { Business, BusinessSegment, PlacesProvider } from './types'
 
-// Negócios reais do Overture Places, extraídos por cidade (scripts/overture_locais.py → public/locais/{ibge}.json).
-// O bairro da cena gravada continua fictício; os demais bairros mostram locais reais.
-// ?locais=demo volta à base só fictícia.
-
-export const LIVE_PLACES = typeof location !== 'undefined' && new URLSearchParams(location.search).get('locais') !== 'demo'
+// Negócios reais do Overture Places para todos os municípios do Brasil
+// (scripts/overture_brasil.py → public/locais/{ibge}.json). Cidade sem arquivo: nenhum local cadastrado.
 
 type Row = [id: string, name: string, segment: BusinessSegment, lng: number, lat: number, district: string | null, channel: string | null]
 export interface CityPlaces {
@@ -53,40 +48,26 @@ export function overturePlaces(): PlacesProvider {
       const doc = await loadCityPlaces(code)
       if (!doc) return []
       stamp = { source: doc.source, fetchedAt: doc.fetchedAt, isDemo: false }
-      const want = normalize(area.kind === 'district' ? area.districtName : '')
+      const name = area.kind === 'district' ? area.districtName : ''
+      const want = normalize(name)
+      // "Toda a cidade": cidade sem bairros, todos os locais dela.
+      const inArea = name === WHOLE_CITY ? (r: Row) => !r[5] : (r: Row) => !!r[5] && normalize(r[5]) === want
       return doc.places
-        .filter((r) => r[5] && normalize(r[5]) === want && (!segments.length || segments.includes(r[2])))
+        .filter((r) => inArea(r) && (!segments.length || segments.includes(r[2])))
         .map(toBusiness)
     },
     stamp: () => stamp,
   }
 }
 
-/** Bairro da cena: base fictícia da gravação. Outros bairros: Overture. */
-export function isSceneDistrict(scenario: Scenario, code: string, district: string | null) {
-  const s = scenario.scene
-  return !!s && !!district && s.cityCode === code && normalize(s.district) === normalize(district)
-}
-
-export function scenePlaces(scenario: Scenario): PlacesProvider {
-  const demo = demoPlaces(scenario)
-  const real = overturePlaces()
-  return {
-    findBusinesses(area, segments, signal) {
-      if (!LIVE_PLACES || (area.kind === 'district' && isSceneDistrict(scenario, area.municipalityCode, area.districtName))) {
-        return demo.findBusinesses(area, segments, signal)
-      }
-      return real.findBusinesses(area, segments, signal)
-    },
-    stamp: () => real.stamp(),
-  }
-}
+/** Locais da área, sempre da base real. */
+export const placesProvider = overturePlaces
 
 /** Base da cidade (para contar parceiros por bairro e sugerir onde divulgar). */
 export function useCityPlaces(code: string | null): CityPlaces | null {
   const [doc, setDoc] = useState<{ code: string; doc: CityPlaces | null } | null>(null)
   useEffect(() => {
-    if (!LIVE_PLACES || !code) return
+    if (!code) return
     let alive = true
     void loadCityPlaces(code).then((d) => alive && setDoc({ code, doc: d }))
     return () => {
@@ -97,13 +78,13 @@ export function useCityPlaces(code: string | null): CityPlaces | null {
 }
 
 /** Parceiros compatíveis com os segmentos, por bairro. */
-export function countByDistrict(doc: CityPlaces | null, segments: BusinessSegment[], scenario?: Scenario): Map<string, number> {
+export function countByDistrict(doc: CityPlaces | null, segments: BusinessSegment[]): Map<string, number> {
   const m = new Map<string, number>()
   if (!doc) return m
-  for (const r of doc.places) if (r[5] && segments.includes(r[2])) m.set(r[5], (m.get(r[5]) ?? 0) + 1)
-  // O bairro da cena mostra a base fictícia: a contagem real não vale para ele.
-  if (scenario?.scene && scenario.scene.cityCode === doc.municipalityCode) {
-    for (const k of [...m.keys()]) if (normalize(k) === normalize(scenario.scene.district)) m.delete(k)
+  for (const r of doc.places) {
+    if (!segments.includes(r[2])) continue
+    const k = r[5] ?? WHOLE_CITY
+    m.set(k, (m.get(k) ?? 0) + 1)
   }
   return m
 }

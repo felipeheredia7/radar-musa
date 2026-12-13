@@ -1,3 +1,4 @@
+import { areaName } from '../providers/territory'
 import { motion } from 'motion/react'
 import type { KeyboardEvent } from 'react'
 import type { Product } from '../data/scenarios/types'
@@ -73,7 +74,7 @@ export function ProductFooter({ products, analysis, cityName, selectedId, partne
               </span>
               {district && count != null && (
                 <span className={`product-card__partners${count === 0 ? ' is-zero' : ''}`}>
-                  {count === 1 ? '1 parceiro' : `${count} parceiros`} em {district}
+                  {count === 1 ? '1 parceiro' : `${count} parceiros`} em {areaName(district, cityName)}
                 </span>
               )}
             </span>
