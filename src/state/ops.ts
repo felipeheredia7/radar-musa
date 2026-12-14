@@ -8,7 +8,7 @@ import type { CustomerRequest } from '../engine/today'
 import type { Business, LngLat } from '../providers/types'
 
 // Operação da revendedora: situação dos parceiros, campanhas e eventos executados.
-// Persistido neste aparelho. Começa vazio: nada aqui é dado de demonstração.
+// Os dados privados vêm do Supabase. Não reidrate dados de outra sessão neste aparelho.
 
 export interface PartnerRecord {
   status: PartnerStatus
@@ -163,9 +163,9 @@ export const useOps = create<OpsState>()(
     }),
     {
       name: 'radar-musa-ops',
-      // Versão 2: descarta o estado da demonstração (nome, estoque e mensagens fictícias).
-      version: 2,
-      migrate: () => ({}) as OpsState,
+      // Substitui o cache antigo por um marcador vazio. As operações ficam apenas em memória.
+      skipHydration: true,
+      partialize: () => ({}),
     },
   ),
 )

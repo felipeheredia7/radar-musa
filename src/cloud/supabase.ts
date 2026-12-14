@@ -1,35 +1,43 @@
 import { createClient, type Session } from '@supabase/supabase-js'
 import { create } from 'zustand'
+import { recoveryState } from './auth'
 
-// Conexão com o Supabase: login por e-mail e os dados de cada revendedora (protegidos por RLS).
-// A chave publicável é pública por desenho; a chave secreta nunca entra no app.
+const url = import.meta.env.VITE_SUPABASE_URL?.trim()
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+const callback = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.hash.slice(1))
+export const badLink = callback.has('error') || callback.has('error_code')
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
-
-export const supabase = url && key ? createClient(url, key, { auth: { persistSession: true, detectSessionInUrl: true } }) : null
+export const supabase = url && key ? createClient(url, key, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+}) : null
 
 interface AuthState {
   ready: boolean
   session: Session | null
+  recoveryFor: string | null
 }
 
-export const useAuth = create<AuthState>(() => ({ ready: !supabase, session: null }))
+export const useAuth = create<AuthState>(() => ({ ready: !supabase, session: null, recoveryFor: null }))
 
-if (supabase) {
-  void supabase.auth.getSession().then(({ data }) => useAuth.setState({ ready: true, session: data.session }))
-  supabase.auth.onAuthStateChange((_event, session) => useAuth.setState({ ready: true, session }))
-}
-
-/** Envia o link de acesso para o e-mail; o link volta para este endereço já logado. */
-export async function sendLoginLink(email: string): Promise<string | null> {
-  if (!supabase) return 'Login indisponível neste ambiente.'
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/` } })
-  if (!error) return null
-  if (/rate limit/i.test(error.message)) return 'Muitos pedidos de acesso em pouco tempo. Espere alguns minutos e tente de novo.'
-  return 'Não foi possível enviar o link agora. Confira o e-mail e tente de novo.'
+if (supabase && typeof window !== 'undefined') {
+  // O evento de recuperação pode chegar logo depois de INITIAL_SESSION.
+  const fromRecovery = callback.get('type') === 'recovery' && callback.has('access_token')
+  supabase.auth.onAuthStateChange((event, session) => {
+    useAuth.setState((s) => ({
+      ready: true,
+      session,
+      recoveryFor: fromRecovery && !s.ready && session
+        ? session.user.id
+        : recoveryState(s.recoveryFor, event, session),
+    }))
+    if (badLink && event === 'INITIAL_SESSION') {
+      history.replaceState(history.state, '', location.pathname + location.search)
+    }
+  })
 }
 
 export async function signOut() {
-  await supabase?.auth.signOut()
+  if (!supabase) return
+  const { error } = await supabase.auth.signOut({ scope: 'local' })
+  if (error) throw error
 }

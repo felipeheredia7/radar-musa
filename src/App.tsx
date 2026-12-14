@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Map as MlMap } from 'maplibre-gl'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
 import type { GlobeFrame } from './map/GlobeMap'
@@ -12,12 +12,11 @@ import { ProcessSteps } from './components/ProcessSteps'
 import { ListFallback } from './components/ListFallback'
 import { useVisualViewport } from './hooks/useVisualViewport'
 import { useLocal } from './state/local'
-import { useOps } from './state/ops'
+import { AccountContext } from './cloud/account'
 import { loadDistricts, territoryCache } from './providers/territory'
 import { googleAdsMetrics, useLiveScenario } from './providers/googleAds'
 import { appScenario } from './data/scenarios'
-import { signOut } from './cloud/supabase'
-import { stopSync } from './cloud/sync'
+import { useAuth } from './cloud/supabase'
 import type { AreaFeature, Municipality } from './providers/types'
 import { useRadar } from './state/store'
 import { useReducedMotion } from './hooks/useReducedMotion'
@@ -187,16 +186,18 @@ export default function App() {
     else map.flyTo({ center: GLOBE_CENTER, zoom: 2.4, padding, duration: w < 768 ? 750 : 1400, essential: true })
   }
 
-  // Sair da conta: para a sincronização, limpa o aparelho e volta ao login.
-  const resetDemo = () => {
-    stopSync()
-    void signOut()
-    useOps.getState().reset()
-    useLocal.getState().reset()
-    useRadar.getState().resetDemo()
-    setEntering(false)
-    backToGlobe()
-  }
+  const logout = useContext(AccountContext)
+  useEffect(() => {
+    const current = useAuth.getState().session?.user.id
+    const activeRun = run.current
+    return () => {
+      activeRun.id++
+      if (current !== useAuth.getState().session?.user.id) {
+        useLocal.getState().reset()
+        useRadar.getState().resetDemo()
+      }
+    }
+  }, [])
 
   if (FORCE_LIST || noWebGL) {
     return (
@@ -219,6 +220,7 @@ export default function App() {
             <span>Mapa indisponível</span> <a href="?modo=lista">Ver em lista</a>
           </p>
         )}
+        {phase === 'globe' && !entering && <button type="button" className="btn-ghost account-exit" onClick={logout} aria-label="Sair da conta">Sair</button>}
         {!reduced && phase === 'globe' && !entering && (
           <button type="button" className="globe-pause" aria-pressed={spinPaused} onClick={() => setSpinPaused((v) => !v)}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -294,7 +296,7 @@ export default function App() {
             cityOutline={cityOutline}
             reduced={reduced}
             onBackToGlobe={backToGlobe}
-            onReset={resetDemo}
+            onReset={logout}
           />
         </Suspense>
       )}

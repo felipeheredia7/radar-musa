@@ -9,16 +9,18 @@ import { handleBuscas, handleStatus } from './http.ts'
 //   POST /api/buscas         → volumes do Google Ads para uma cidade e uma lista de produtos
 
 export function radarApi(): Plugin {
+  let auth: Record<string, string>
   let ads: ReturnType<typeof createGoogleAds>
   const handler = async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const url = req.url?.split('?')[0]
-    if (url === '/api/buscas/status') return handleStatus(ads, req, res)
-    if (url === '/api/buscas') return handleBuscas(ads, req, res)
+    if (url === '/api/buscas/status') return handleStatus(ads, req, res, auth)
+    if (url === '/api/buscas') return handleBuscas(ads, req, res, auth)
     next()
   }
   return {
     name: 'radar-api',
     configResolved(config) {
+      auth = loadEnv(config.mode, config.root, 'VITE_SUPABASE_')
       const env = loadEnv(config.mode, config.root, 'GOOGLE_ADS_')
       ads = createGoogleAds(env, join(config.root, '.cache', 'buscas'))
     },

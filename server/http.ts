@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { checkAccess, type AuthEnv } from './auth.js'
 import { AdsError, type CityQuery, type ProductQuery, type createGoogleAds } from './googleAds.js'
 
 // Rotas do Radar Musa, comuns ao servidor do Vite (dev e preview) e às funções da Vercel:
@@ -40,13 +41,21 @@ export function parse(raw: string): { city: CityQuery; products: ProductQuery[];
   return { city: { code: String(city.code), name: String(city.name), uf: String(city.uf) }, products, refresh: !!j.refresh }
 }
 
-export function handleStatus(ads: Ads, req: IncomingMessage, res: ServerResponse) {
+function deny(res: ServerResponse, status: 401 | 503) {
+  send(res, status, { error: status === 401 ? 'Entre na sua conta para continuar.' : 'Acesso indisponível no momento.' })
+}
+
+export async function handleStatus(ads: Ads, req: IncomingMessage, res: ServerResponse, env: AuthEnv = process.env) {
   if (req.method !== 'GET') return send(res, 405, { error: 'Use GET' })
+  const status = await checkAccess(req.headers.authorization, env)
+  if (status !== 200) return deny(res, status)
   send(res, 200, { configured: ads.configured, missing: ads.missing })
 }
 
-export async function handleBuscas(ads: Ads, req: IncomingMessage, res: ServerResponse) {
+export async function handleBuscas(ads: Ads, req: IncomingMessage, res: ServerResponse, env: AuthEnv = process.env) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' })
+  const access = await checkAccess(req.headers.authorization, env)
+  if (access !== 200) return deny(res, access)
   try {
     const { city, products, refresh } = parse(await readBody(req))
     send(res, 200, await ads.volumes(city, products, { refresh }))

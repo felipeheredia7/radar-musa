@@ -272,67 +272,18 @@ textarea {
 .reduced-motion .panel-close {
   transform: none !important;
 }
-
-/* Entrada (login por link no e-mail). */
-.login {
-  min-height: 100dvh;
+.account-exit { margin-left: auto; font-size: 14px; }
+.account-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
   display: grid;
-  align-content: center;
-  gap: var(--space-5);
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 440px;
-  margin: 0 auto;
-  padding: calc(32px + var(--safe-top)) var(--edge-right) calc(32px + var(--safe-bottom)) var(--edge-left);
-  background: radial-gradient(85% 40% at 30% 38%, rgb(118 22 41 / 0.2), transparent);
+  place-content: center;
+  justify-items: center;
+  padding: var(--space-5);
+  text-align: center;
+  gap: var(--space-4);
+  background: var(--glass-dark);
+  backdrop-filter: blur(12px);
 }
-.login__input {
-  width: 100%;
-}
-.login__title {
-  text-wrap: balance;
-  margin: 0;
-  font-size: clamp(2rem, 1.6rem + 2vw, 2.75rem);
-  line-height: 1.05;
-}
-.login__form {
-  display: grid;
-  gap: var(--space-3);
-}
-.login__text {
-  margin: 0;
-  color: var(--ivory-72);
-  line-height: 1.55;
-}
-.login__label {
-  font-size: var(--fs-small);
-  font-weight: 700;
-}
-.login__input {
-  min-height: 52px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-m);
-  border: 1px solid var(--hairline);
-  background: color-mix(in oklab, var(--obsidian) 55%, transparent);
-  color: var(--ivory);
-  font-size: 1rem;
-}
-.login__input:focus-visible {
-  outline: 2px solid var(--champagne);
-  outline-offset: 1px;
-}
-.login__error {
-  margin: 0;
-  color: var(--rose);
-  font-size: var(--fs-small);
-}
-.login__cta {
-  min-height: 52px;
-  width: 100%;
-  font-size: 1rem;
-}
-@media (max-height: 480px) and (orientation: landscape) {
-  .login { gap: 12px; padding-block: calc(12px + var(--safe-top)) calc(12px + var(--safe-bottom)); }
-  .login .brand__logo { height: 38px; }
-  .login__title { font-size: 28px; }
-  .login__form { gap: 8px; }
-}
+.loading { text-align: center; padding: var(--space-4); }

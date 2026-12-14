@@ -26,18 +26,35 @@ npm run lint
 
 | Endereço | O que faz |
 |---|---|
-| `/` | Primeira visita abre no globo; a partir da segunda, abre em **Hoje**. |
+| `/` | Sem sessão, abre o login. Após entrar, mostra o globo ou a fila **Hoje** da cidade escolhida. |
 | `/?modo=lista` | Fluxo completo em lista (também usado quando falta WebGL). |
 | `/?movimento=reduzido` | Força o modo de movimento reduzido. |
 | `/?mapa=offline` | Simula a queda do servidor do mapa de fundo. |
 | `/p/{token}` | Página pública da oferta (abre sem login). |
 
-**Limpar dados deste aparelho** fica no fim do painel **Hoje**: apaga parceiros, campanhas, nome e WhatsApp guardados.
+## Cadastro e acesso
+
+O cadastro é aberto. Em **Criar conta**, informe o e-mail e escolha uma senha com pelo menos oito caracteres.
+Confirme o endereço pelo link recebido se o projeto exigir confirmação. Quem usava apenas o link pode
+definir uma senha em **Esqueci a senha**. A opção **Entrar com link por e-mail** aceita contas existentes.
+
+**Sair da conta** aguarda as gravações pendentes e encerra a sessão neste navegador. A operação é carregada
+do Supabase a cada acesso. Uma falha de leitura oferece nova tentativa antes de abrir a área privada.
+
+1. Em um projeto novo, aplique as migrações de `supabase/migrations` na ordem numérica e confira as políticas RLS.
+2. Habilite e-mail e novos cadastros em **Authentication → Sign In / Providers**.
+3. Em **URL Configuration**, defina a URL principal e inclua as raízes de produção e desenvolvimento na lista de
+   redirecionamentos. Confira `https://radar-musa.vercel.app/`, o domínio próprio após a validação e `http://localhost:5173/`.
+4. Para enviar e-mails a pessoas externas à equipe, configure um remetente verificado em **Authentication → Emails →
+   SMTP Settings**. Consulte [as restrições do serviço padrão](https://supabase.com/docs/guides/auth/auth-smtp).
+5. Valide o recebimento, a entrada com senha e a recuperação com uma conta de teste antes de divulgar o cadastro.
 
 ## Configuração
 
 Copie `.env.example` para `.env` e preencha as credenciais do Google Ads e o projeto do Supabase
 (`VITE_SUPABASE_URL` e a chave publicável `VITE_SUPABASE_PUBLISHABLE_KEY`).
+Forneça ambas ao build e às funções da Vercel. As rotas de buscas validam `Authorization: Bearer <access_token>`
+com o Supabase e devolvem 401 sem sessão válida. Nunca use chaves administrativas em variáveis públicas.
 
 - `VITE_DEMO_BASE_URL` — endereço público usado no link e no QR (padrão: o endereço atual).
 - `GOOGLE_ADS_*` — buscas reais por produto e cidade. O servidor do Vite (dev e `preview`) e as funções da Vercel
@@ -57,7 +74,7 @@ Copie `.env.example` para `.env` e preencha as credenciais do Google Ads e o pro
 - **Mapa:** OpenFreeMap, com dados do OpenStreetMap.
 - **Produtos:** catálogo Velmora, mantido em `src/data/catalog/velmora.ts`.
 - **Operação da revendedora** (perfil, estoque, parceiros, campanhas, pedidos de clientes e funil): Supabase,
-  com login por link no e-mail e RLS (cada revendedora só vê os próprios dados). Esquema em `supabase/migrations`.
+  com login por e-mail e senha ou por link e RLS (cada revendedora só vê os próprios dados). Esquema em `supabase/migrations`.
   A página pública `/p/{token}` lê a oferta pela função `offer_by_token`, sem login.
 
 **Atualizar locais e bairros** (a cada release do Overture), com Python e `duckdb`:
@@ -71,4 +88,3 @@ O primeiro passo lê o Overture direto do S3 público (sem chave) e a malha muni
 local com o seu município e bairro. O mapeamento de categorias está em `BY_TAXONOMY` no script.
 
 Os cenários `msa` e `v1` em `src/data/scenarios/` são dados fictícios usados só pelos testes do motor.
-

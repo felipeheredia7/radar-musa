@@ -1,3 +1,4 @@
+import { useAuth } from '../cloud/supabase'
 import { create } from 'zustand'
 import { useEffect, useMemo } from 'react'
 import type { Scenario, ScenarioMetric } from '../data/scenarios/types'
@@ -27,6 +28,8 @@ export const useLiveSearch = create<{ byCity: Record<string, Entry> }>(() => ({ 
 const inflight = new Map<string, Promise<CityVolumes>>()
 
 export function loadCityVolumes(city: Municipality, scenario: Scenario): Promise<CityVolumes> {
+  const token = useAuth.getState().session?.access_token
+  if (!token) return Promise.reject(new Error('Entre para consultar as buscas.'))
   const have = useLiveSearch.getState().byCity[city.code]
   if (have?.status === 'ok') return Promise.resolve(have.data)
   const running = inflight.get(city.code)
@@ -37,7 +40,7 @@ export function loadCityVolumes(city: Municipality, scenario: Scenario): Promise
   const job = fetch('/api/buscas', {
     method: 'POST',
     signal: AbortSignal.timeout(12000),
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + token },
     body: JSON.stringify({ city: { code: city.code, name: city.name, uf: city.uf }, products }),
   })
     .then(async (r) => {

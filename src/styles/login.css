@@ -1,0 +1,185 @@
+.login {
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  align-items: center;
+  padding: calc(44px + var(--safe-top)) var(--edge-right) calc(44px + var(--safe-bottom)) max(8vw, (100vw - 1232px) / 2);
+  background: radial-gradient(ellipse 60% 90% at 78% 48%, #4e1421 0, #210e13 43%, transparent 88%), #0b090a;
+}
+.login__panel { position: relative; display: grid; gap: 28px; }
+.login .brand__logo { height: 63px; }
+.login h1 { font-size: clamp(1.85rem, 3vw, 2.5rem); letter-spacing: -.04em; line-height: 1.1; }
+.login__text { color: var(--ivory-72); font-size: 15px; margin: 10px 0 0; line-height: 1.6; }
+.login__text strong { color: var(--champagne); }
+.login__form, .login__actions { display: grid; gap: 18px; }
+.login__row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.login label, .login__link { font-size: 14px; font-weight: 700; }
+.login label { display: block; line-height: 22px; }
+.login__link {
+  color: var(--champagne);
+  cursor: pointer;
+  background: none;
+  padding: 0;
+  border: none;
+  position: relative;
+  justify-self: center;
+  min-height: 24px;
+}
+.login__link::before { content: ''; position: absolute; inset: -9px 0; }
+.login__link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.login__form input {
+  color: var(--ivory);
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin-top: 7px;
+  padding: 0 16px;
+  border-radius: 13px;
+  border: 1px solid rgb(255 231 203 / .22);
+  background: rgb(255 246 234 / .045);
+  font-size: 1rem;
+}
+.login__form input::placeholder { color: var(--ivory-52); }
+.login__form input:focus-visible { outline: 1px solid var(--gold); outline-offset: 0; border-color: var(--gold); }
+.login__password { position: relative; }
+.login__password input { padding-right: 52px; }
+.login__password button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  border: 0;
+  background: transparent;
+  height: 100%;
+  width: 52px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--ivory-72);
+}
+.login__error { color: var(--rose); font-size: 14px; }
+.login__error button { display: block; margin-top: 8px; justify-self: start; }
+.login__cta, .login__alternative {
+  min-height: 50px;
+  width: 100%;
+  font-size: 16px;
+  gap: 10px;
+  font-weight: 800;
+}
+.login__cta { margin-top: 6px; }
+.login__alternative {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  border: 1px solid var(--hairline);
+  color: var(--ivory);
+  margin-top: -6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+.login__alternative:hover { background: rgb(229 182 88 / .07); border-color: var(--gold); }
+.login button:disabled { cursor: wait; opacity: .65; }
+.login__footer { text-align: center; font-size: 14px; color: var(--ivory-72); }
+.login__footer button { margin-left: 4px; }
+
+/* O mapa pontilhado usa uma coordenada por município do catálogo local. */
+.login__art {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  width: min(58vw, 100vh, 925px);
+  top: 50%;
+  left: max(74%, 430px + 38vw);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background:
+    linear-gradient(transparent 49.94%, #ffd79740 50%, transparent 50.06%),
+    linear-gradient(90deg, transparent 49.94%, #ffd79740 50%, transparent 50.06%),
+    repeating-radial-gradient(closest-side, transparent 0 19.72%, #efbd7533 19.88%, transparent 20%);
+}
+.login__art::after, .login__dial, .login__sweep, .login__points {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+}
+.login__art::after {
+  content: '';
+  inset: -28%;
+  z-index: -1;
+  background-image: radial-gradient(#f2c98840 .75px, transparent 1px);
+  background-size: 21px 21px;
+  mask-image: radial-gradient(closest-side, transparent 24%, #000 50%, transparent);
+}
+.login__sweep {
+  background: conic-gradient(from -5deg, transparent, #d58c2926 48deg, #ffcc695e 64deg, #ffe6ad 64.25deg, transparent 64.5deg);
+}
+.login__points {
+  background: url('/brand/radar-cidades.svg') center / contain no-repeat;
+  filter: drop-shadow(0 0 3px #e18e39a1);
+}
+.login__dial {
+  inset: 8.5%;
+  background: repeating-conic-gradient(#ffda9985 0 .12deg, transparent .15deg 3deg);
+  mask-image: radial-gradient(closest-side, transparent 97.7%, black 98%);
+}
+.login__art i {
+  position: absolute;
+  width: 1.05%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: #fff6ce;
+  box-shadow: 0 0 5px #ffdb6e, 0 0 15px 5px #f49031cf, 0 0 38px 14px #d655286b;
+}
+.login__art i::before, .login__art i::after {
+  content: '';
+  position: absolute;
+  inset: -125%;
+  border-radius: 50%;
+  border: 1px solid #ffda8fa6;
+}
+.login__art i::after { inset: -300%; opacity: .42; }
+.login__art i:nth-of-type(1) { top: 50%; left: 50%; width: 1.45%; }
+.login__art i:nth-of-type(2) { top: 37%; left: 71.6%; }
+.login__art i:nth-of-type(3) { top: 65%; left: 60%; }
+.login__art i:nth-of-type(4) { top: 34%; left: 39%; }
+.login__art i:nth-of-type(5) { top: 74%; left: 53%; width: .76%; }
+@media (max-width: 920px) {
+  .login {
+    grid-template-columns: minmax(0, 395px);
+    justify-content: center;
+    padding: calc(28px + var(--safe-top)) var(--edge-right) calc(26px + var(--safe-bottom)) var(--edge-left);
+    background: radial-gradient(ellipse 85% 54% at 93% 2%, #42131f, transparent 90%), #0b090a;
+  }
+  .login__art {
+    width: 510px;
+    left: calc(50% + 225px);
+    top: 25px;
+    opacity: .52;
+    mask-image: linear-gradient(to top, transparent 20%, #000 56%);
+  }
+  .login__panel { gap: 24px; }
+  .login .brand__logo { height: 54px; }
+}
+@media (max-width: 540px) {
+  .login__art { width: 360px; left: 94%; top: 42px; mask-image: linear-gradient(to top, transparent 18%, #000 50%); }
+  .login__panel { gap: 22px; }
+  .login__form, .login__actions { gap: 15px; }
+}
+@media (max-height: 680px) {
+  .login { padding-block: calc(16px + var(--safe-top)) calc(16px + var(--safe-bottom)); }
+  .login__panel { gap: 16px; }
+  .login .brand__logo { height: 41px; }
+  .login h1 { font-size: 28px; }
+  .login__text { margin-top: 6px; font-size: 14px; line-height: 1.4; }
+  .login__form { gap: 12px; }
+  .login__form input, .login__cta, .login__alternative { height: 46px; min-height: 46px; }
+  .login__art { opacity: .3; }
+}

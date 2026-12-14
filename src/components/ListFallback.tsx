@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { AccountContext } from '../cloud/account'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Scenario } from '../data/scenarios'
 import type { Business, Municipality } from '../providers/types'
 import { areaName, territoryCache, useDistricts } from '../providers/territory'
@@ -32,6 +33,7 @@ const STATUS: Partial<Record<PartnerStatus, string>> = {
  * Também abre com ?modo=lista, para conferência e acessibilidade.
  */
 export function ListFallback({ scenario, initial, reason }: { scenario: Scenario; initial: Municipality | null; reason: 'webgl' | 'escolha' }) {
+  const logout = useContext(AccountContext)
   const [city, setCity] = useState<Municipality | null>(initial)
   const live = useLiveScenario(scenario, city)
   const analysis = useMemo(() => (city ? analyzeCity(live, city.code) : null), [live, city])
@@ -94,6 +96,7 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
     <div className="list-mode grain">
       <header className="list-mode__top">
         <Brand />
+        <button type="button" className="btn-ghost account-exit" onClick={logout}>Sair da conta</button>
       </header>
       <main className="list-mode__main">
         <h1 className="list-mode__title">

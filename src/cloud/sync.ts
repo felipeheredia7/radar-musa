@@ -10,20 +10,33 @@ import { supabase } from './supabase'
 
 type Ops = ReturnType<typeof useOps.getState>
 let stop: (() => void) | null = null
-let timer: ReturnType<typeof setTimeout> | null = null
+let generation = 0
+let flush: (() => Promise<void>) | null = null
+
+export async function flushChanges() {
+  await flush?.()
+}
 
 export async function startSync(userId: string): Promise<void> {
   stopSync()
-  if (!supabase) return
+  if (!supabase) throw new Error('Supabase indisponível')
   const db = supabase
+  const ticket = generation
+  const { data, error } = await db.auth.getUser()
+  if (ticket !== generation) return
+  if (error || data.user?.id !== userId || data.user.is_anonymous) throw new Error('Não foi possível validar a sessão.')
   const [profile, stock, partners, campaigns, requests, events] = await Promise.all([
     db.from('profiles').select('seller_name, seller_phone').eq('id', userId).maybeSingle(),
-    db.from('stock').select('product_id, units'),
-    db.from('partners').select('*'),
-    db.from('campaigns').select('*'),
-    db.from('requests').select('*').order('received_at'),
-    db.from('events').select('*').order('at'),
+    db.from('stock').select('product_id, units').eq('owner', userId),
+    db.from('partners').select('*').eq('owner', userId),
+    db.from('campaigns').select('*').eq('owner', userId),
+    db.from('requests').select('*').eq('owner', userId).order('received_at'),
+    db.from('events').select('*').eq('owner', userId).order('at'),
   ])
+  if (ticket !== generation) return
+  if ([profile, stock, partners, campaigns, requests, events].some((r) => r.error)) {
+    throw new Error('Falha ao carregar a conta.')
+  }
   const known: Record<string, Business> = {}
   const partnerMap: Record<string, PartnerRecord> = {}
   for (const p of partners.data ?? []) {
@@ -40,6 +53,7 @@ export async function startSync(userId: string): Promise<void> {
   for (const c of campaigns.data ?? []) if (c.kit_delivered_at) kitDelivered[c.id] = c.kit_delivered_at
   useOps.setState({
     accountId: userId,
+    origin: null,
     sellerName: profile.data?.seller_name ?? '',
     sellerPhone: profile.data?.seller_phone ?? '',
     stock: Object.fromEntries((stock.data ?? []).map((s) => [s.product_id, s.units])),
@@ -92,22 +106,34 @@ export async function startSync(userId: string): Promise<void> {
     ),
   })
   let last = useOps.getState()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let queue = Promise.resolve()
+  // As gravações são sequenciais. Ao sair, aguarde inclusive as que ainda estão no temporizador.
+  const save = () => {
+    clearTimeout(timer)
+    queue = queue.catch(() => {}).then(async () => {
+      if (ticket !== generation) return
+      const current = useOps.getState()
+      if (last === current || current.accountId !== userId) return
+      await push(userId, last, current)
+      last = current
+    })
+    return queue
+  }
+  flush = save
   const unsub = useOps.subscribe(() => {
-    if (timer) clearTimeout(timer)
-    const before = last
-    timer = setTimeout(() => {
-      void push(userId, before, useOps.getState())
-      last = useOps.getState()
-    }, 800)
+    clearTimeout(timer)
+    timer = setTimeout(() => { void save().catch(() => { /* nova tentativa na próxima alteração ou ao sair */ }) }, 800)
   })
-  stop = unsub
+  stop = () => { clearTimeout(timer); unsub() }
 }
 
 export function stopSync() {
+  generation++
   stop?.()
   stop = null
-  if (timer) clearTimeout(timer)
-  timer = null
+  flush = null
+  useOps.getState().reset()
 }
 
 const changed = <T,>(a: Record<string, T>, b: Record<string, T>) => Object.keys(b).filter((k) => a[k] !== b[k])
@@ -116,7 +142,7 @@ async function push(userId: string, a: Ops, b: Ops) {
   if (!supabase) return
   const db = supabase
   // Em ordem: campanhas antes dos eventos que apontam para elas.
-  const jobs: (() => PromiseLike<unknown>)[] = []
+  const jobs: (() => PromiseLike<{ error: unknown }>)[] = []
   if (a.sellerName !== b.sellerName || a.sellerPhone !== b.sellerPhone) {
     jobs.push(() => db.from('profiles').upsert({ id: userId, seller_name: b.sellerName.slice(0, 40), seller_phone: b.sellerPhone }))
   }
@@ -204,5 +230,9 @@ async function push(userId: string, a: Ops, b: Ops) {
       ),
     )
   }
-  for (const job of jobs) await job()
+  for (const job of jobs) {
+    if (useOps.getState().accountId !== userId) return
+    const result = await job()
+    if (result.error) throw result.error
+  }
 }

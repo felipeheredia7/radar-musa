@@ -49,7 +49,8 @@ function useLocalOffer(token: string): Offer | null {
  * e abre a conversa no WhatsApp da revendedora com a origem identificada.
  */
 export function OfferPage({ token, preview = false }: { token: string; preview?: boolean }) {
-  const local = useLocalOffer(token)
+  const localOffer = useLocalOffer(token)
+  const local = preview ? localOffer : null
   const [remote, setRemote] = useState<Offer | null | 'loading'>(local || !supabase ? null : 'loading')
   const [sent, setSent] = useState(false)
   const viewed = useRef(false)
