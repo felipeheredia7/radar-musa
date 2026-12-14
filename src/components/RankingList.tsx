@@ -20,11 +20,23 @@ export function RankingList({ scenario, cityCode, cityName, selectedId, onSelect
   const analysis = useMemo(() => analyzeCity(scenario, cityCode), [scenario, cityCode])
   const name = (id: string) => scenario.products.find((p) => p.id === id)?.shortName ?? id
 
+  const choices = (ids: string[]) => (
+    <div className="districts__chips">
+      {ids.map((id) => (
+        <button type="button" key={id} aria-pressed={selectedId === id}
+          className={selectedId === id ? 'chip is-on' : 'chip'} onClick={() => onSelect?.(id)}>
+          {name(id)}
+        </button>
+      ))}
+    </div>
+  )
+
   if (!analysis) {
     return (
       <div className="ranking ranking--empty">
         <p className="ranking__title">Buscas em {cityName}</p>
-        <p>Buscas municipais indisponíveis. Você ainda pode encontrar parceiros aqui.</p>
+        <p>Sem dados de busca no momento. Escolha um produto para encontrar parceiros.</p>
+        {choices(scenario.products.map((p) => p.id))}
       </div>
     )
   }
@@ -71,11 +83,7 @@ export function RankingList({ scenario, cityCode, cityName, selectedId, onSelect
       {ranking.noReading.length > 0 && (
         <div className="ranking__none">
           <p>Sem leitura de busca neste período</p>
-          <ul>
-            {ranking.noReading.map((r) => (
-              <li key={r.productId}>{name(r.productId)}</li>
-            ))}
-          </ul>
+          {choices(ranking.noReading.map((r) => r.productId))}
         </div>
       )}
       {ranking.recommendation === 'open' && <p className="ranking__open">Sem volume suficiente para recomendar um produto aqui.</p>}

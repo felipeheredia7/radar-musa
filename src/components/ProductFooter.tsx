@@ -1,6 +1,5 @@
 import { areaName } from '../providers/territory'
-import { motion } from 'motion/react'
-import type { KeyboardEvent } from 'react'
+import { useEffect, type KeyboardEvent } from 'react'
 import type { Product } from '../data/scenarios/types'
 import type { CityAnalysis } from '../engine/analysis'
 import { fmtInt } from '../engine/format'
@@ -30,6 +29,17 @@ export function ProductFooter({ products, analysis, cityName, selectedId, partne
   const order = [...ranked.filter((id) => featured.includes(id)), ...ranked.filter((id) => !featured.includes(id))]
   const list = order.map((id) => products.find((p) => p.id === id)!).filter(Boolean)
 
+  useEffect(() => {
+    if (!selectedId) return
+    const card = document.getElementById(`product-${selectedId}`)
+    const strip = card?.parentElement
+    if (!card || !strip) return
+    const left = card.offsetLeft - strip.scrollLeft
+    if (left < 0 || left + card.offsetWidth > strip.clientWidth) {
+      strip.scrollTo({ left: card.offsetLeft - 16 })
+    }
+  }, [selectedId])
+
   const onKey = (e: KeyboardEvent, i: number) => {
     const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
     if (!d) return
@@ -46,7 +56,7 @@ export function ProductFooter({ products, analysis, cityName, selectedId, partne
         const selected = p.id === selectedId
         const count = partnerCounts?.[p.id]
         return (
-          <motion.button
+          <button
             key={p.id}
             id={`product-${p.id}`}
             type="button"
@@ -56,9 +66,6 @@ export function ProductFooter({ products, analysis, cityName, selectedId, partne
             className={`product-card${selected ? ' is-selected' : ''}`}
             onClick={() => onSelect(p.id)}
             onKeyDown={(e) => onKey(e, i)}
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08 * i, ease: [0.22, 1, 0.36, 1] }}
           >
             <span className="product-card__art">
               {p.image ? (
@@ -70,15 +77,17 @@ export function ProductFooter({ products, analysis, cityName, selectedId, partne
             <span className="product-card__body">
               <span className="product-card__name">{p.shortName}</span>
               <span className="product-card__metric">
-                <strong>{fmtInt(a?.monthlyAverage)}</strong> {a?.monthlyAverage === 1 ? 'busca' : 'buscas'}/mês em {cityName}
+                {a?.monthlyAverage == null ? 'Sem dados de busca' : <>
+                  <strong>{fmtInt(a.monthlyAverage)}</strong> {a.monthlyAverage === 1 ? 'busca' : 'buscas'}/mês <span className="product-card__place">em {cityName}</span>
+                </>}
               </span>
               {district && count != null && (
                 <span className={`product-card__partners${count === 0 ? ' is-zero' : ''}`}>
-                  {count === 1 ? '1 parceiro' : `${count} parceiros`} em {areaName(district, cityName)}
+                  {count === 1 ? '1 parceiro' : `${count} parceiros`} <span className="product-card__place">em {areaName(district, cityName)}</span>
                 </span>
               )}
             </span>
-          </motion.button>
+          </button>
         )
       })}
     </div>

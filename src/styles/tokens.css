@@ -1,11 +1,12 @@
 /* Tokens de marca do Radar Musa. Espelha src/theme/tokens.ts. */
-@property --sheen {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 0%;
-}
-
 :root {
+  color-scheme: dark;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gutter: clamp(16px, 5vw, 24px);
+  --edge-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  --edge-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+
   /* Paleta MSA */
   --obsidian: #080707;
   --graphite: #191516;
@@ -28,11 +29,11 @@
   /* Metal: ouro escovado com reflexo champanhe */
   --metal: linear-gradient(
     115deg,
-    #8a6526 0%,
+    #c8943e 0%,
     var(--gold) 28%,
-    var(--champagne) var(--sheen, 46%),
+    var(--champagne) 46%,
     var(--gold) 64%,
-    #9c7430 100%
+    #d09b43 100%
   );
 
   /* Tipografia */

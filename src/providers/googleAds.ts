@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { Scenario, ScenarioMetric } from '../data/scenarios/types'
 import type { Municipality, SearchMetric, SearchMetricsProvider } from './types'
 
@@ -36,6 +36,7 @@ export function loadCityVolumes(city: Municipality, scenario: Scenario): Promise
   const products = scenario.products.filter((p) => p.catalog?.keywords?.length).map((p) => ({ id: p.id, keywords: p.catalog!.keywords }))
   const job = fetch('/api/buscas', {
     method: 'POST',
+    signal: AbortSignal.timeout(12000),
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ city: { code: city.code, name: city.name, uf: city.uf }, products }),
   })
@@ -81,8 +82,10 @@ export function useLiveScenario(scenario: Scenario, city: Municipality | null): 
     if (LIVE_SEARCH && city && hasKeywords(scenario) && !useLiveSearch.getState().byCity[city.code]) loadCityVolumes(city, scenario).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, scenario])
-  if (!LIVE_SEARCH || !city || entry?.status !== 'ok' || !hasKeywords(scenario)) return scenario
-  return withLiveMetrics(scenario, city, entry.data)
+  return useMemo(() => {
+    if (!LIVE_SEARCH || !city || entry?.status !== 'ok' || !hasKeywords(scenario)) return scenario
+    return withLiveMetrics(scenario, city, entry.data)
+  }, [city, entry, scenario])
 }
 
 export function googleAdsMetrics(scenario: Scenario, cityOf: (code: string) => Municipality | undefined): SearchMetricsProvider {

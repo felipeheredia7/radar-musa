@@ -1,14 +1,16 @@
 import { useSyncExternalStore } from 'react'
 
-const query = '(max-width: 767px)'
-
-function subscribe(cb: () => void) {
+function media(query: string) {
   const mq = window.matchMedia(query)
-  mq.addEventListener('change', cb)
-  return () => mq.removeEventListener('change', cb)
+  const subscribe = (cb: () => void) => {
+    mq.addEventListener('change', cb)
+    return () => mq.removeEventListener('change', cb)
+  }
+  return function useMedia() {
+    return useSyncExternalStore(subscribe, () => mq.matches, () => false)
+  }
 }
 
 /** true no celular: a gaveta lateral vira folha inferior (seção 3). */
-export function useNarrow(): boolean {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false)
-}
+export const useNarrow = media('(max-width: 767px)')
+export const useInlinePreview = media('(max-width: 1000px), (max-height: 600px)')

@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useEffectEvent, type RefObject } from 'react'
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])'
 
@@ -7,16 +7,17 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), texta
  * e o foco volta para quem abriu.
  */
 export function useModalFocus(ref: RefObject<HTMLElement | null>, onClose: () => void, initial?: string) {
+  const close = useEffectEvent(onClose)
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
     const root = ref.current
     if (!root) return
     const first = (initial && root.querySelector<HTMLElement>(initial)) || root.querySelector<HTMLElement>(FOCUSABLE)
-    first?.focus()
+    first?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
-        onClose()
+        close()
         return
       }
       if (e.key !== 'Tab') return
@@ -34,7 +35,7 @@ export function useModalFocus(ref: RefObject<HTMLElement | null>, onClose: () =>
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
-      if (opener?.isConnected) opener.focus()
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
     }
-  }, [ref, onClose, initial])
+  }, [ref, initial])
 }

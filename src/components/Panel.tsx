@@ -1,103 +1,146 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { animate, motion, useMotionValue } from 'motion/react'
-
-// Gaveta lateral de 360–400 px no desktop; folha inferior com 25%, 55% e 90% no celular (seção 3).
-
-const SNAPS = [0.25, 0.55, 0.9] as const
+import { revealField } from '../hooks/useVisualViewport'
+import { useReducedMotion } from '../hooks/useReducedMotion'
+import { nearestStop, nextSnap, sheetStops, type Snap } from './sheetGeometry'
 
 interface Props {
   narrow: boolean
   label: string
-  header?: ReactNode // no celular, fica no topo da folha (produtos)
+  header?: ReactNode
   children: ReactNode
-  /** Altura ou largura ocupada na tela, para a câmera descontar da área útil. */
-  onSize: (s: { right: number; bottom: number }) => void
-  /** Pedido para expandir a folha (ex.: ao abrir uma ficha). */
-  expandTo?: 0 | 1 | 2
+  onSize: (s: { right: number; bottom: number; top: number }) => void
+  sectionKey: string
+  selection: string | null
 }
 
-export function Panel({ narrow, label, header, children, onSize, expandTo }: Props) {
-  if (!narrow) return <SideDrawer label={label} onSize={onSize}>{children}</SideDrawer>
-  return (
-    <BottomSheet label={label} header={header} onSize={onSize} expandTo={expandTo}>
-      {children}
-    </BottomSheet>
-  )
-}
+type Drag = { id: number; start: number; height: number; last: number; time: number; velocity: number; moved: boolean }
 
-function SideDrawer({ label, children, onSize }: Pick<Props, 'label' | 'children' | 'onSize'>) {
-  const ref = useRef<HTMLElement>(null)
+export function Panel({ narrow, label, header, children, onSize, sectionKey, selection }: Props) {
+  const panel = useRef<HTMLElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const head = useRef<HTMLDivElement>(null)
+  const drag = useRef<Drag | null>(null)
+  const stops = useRef(sheetStops(0, 0, 0, 0))
+  const [snap, setSnap] = useState<Snap>(selection ? 2 : 1)
+  const height = useMotionValue(0)
+  const reduced = useReducedMotion()
+  const settle = useCallback((index: Snap) => {
+    setSnap(index)
+    const to = stops.current[index]
+    if (reduced) height.jump(to)
+    else animate(height, to, { type: 'spring', stiffness: 480, damping: 42, restDelta: 0.5 })
+  }, [height, reduced])
+
+  // A área rolável sempre termina na borda da tela, inclusive com o teclado
+  // aberto. Transladar uma folha de altura fixa esconderia o fim da lista.
   useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const report = () => onSize({ right: el.offsetWidth + 24, bottom: 0 })
-    report()
-    const ro = new ResizeObserver(report)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [onSize])
-  return (
-    <motion.aside
-      ref={ref}
-      className="drawer glass-wine"
-      aria-label={label}
-      initial={{ opacity: 0, x: 32 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 32, transition: { duration: 0.2 } }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.aside>
-  )
-}
+    const el = panel.current!
+    const app = el.closest<HTMLElement>('.app')!
+    const bar = app.querySelector<HTMLElement>('.local-top')!
+    function measure() {
+      const top = bar.offsetTop + bar.offsetHeight + 8
+      if (!narrow) {
+        onSize({ top, right: app.clientWidth - el.offsetLeft + 8, bottom: 0 })
+        return
+      }
+      const editing = document.documentElement.hasAttribute('data-keyboard')
+      const safeBottom = parseFloat(getComputedStyle(el).paddingBottom)
+      const next = sheetStops(app.clientHeight, editing ? 0 : top, head.current!.offsetHeight + 1, safeBottom)
+      if (next.some((v, i) => v !== stops.current[i])) {
+        drag.current = null
+        stops.current = next
+        height.jump(next[editing ? 2 : snap])
+      }
+      onSize({ top, right: 0, bottom: next[snap === 0 ? 0 : 1] })
+    }
+    const applyHeight = (h: number) => { el.style.height = narrow ? h + 'px' : 'auto' }
+    const unsubscribe = height.on('change', applyHeight)
+    measure()
+    applyHeight(height.get())
+    const ro = new ResizeObserver(measure)
+    const fieldObserver = new ResizeObserver(revealField)
+    fieldObserver.observe(content.current!)
+    ro.observe(app)
+    ro.observe(bar)
+    if (narrow) ro.observe(head.current!)
+    else ro.observe(el)
+    return () => {
+      ro.disconnect()
+      fieldObserver.disconnect()
+      unsubscribe()
+    }
+  }, [narrow, snap, height, onSize])
 
-function BottomSheet({ label, header, children, onSize, expandTo }: Omit<Props, 'narrow'>) {
-  const [snap, setSnap] = useState<0 | 1 | 2>(1)
-  const vh = () => window.innerHeight
-  const full = () => vh() * SNAPS[2]
-  const y = useMotionValue(full() - vh() * SNAPS[1])
+  const reveal = useEffectEvent(() => {
+    if (narrow && selection) settle(2)
+    else if (narrow && snap === 0) settle(1)
+  })
+  useLayoutEffect(() => {
+    if (!content.current?.querySelector('.is-open')) content.current!.scrollTop = 0
+  }, [sectionKey])
+  useLayoutEffect(() => {
+    const frame = requestAnimationFrame(() => reveal())
+    return () => cancelAnimationFrame(frame)
+  }, [sectionKey, selection, narrow])
 
-  const goTo = (i: 0 | 1 | 2) => {
-    setSnap(i)
-    animate(y, full() - vh() * SNAPS[i], { type: 'spring', stiffness: 380, damping: 38 })
+  const start = (e: PointerEvent<HTMLButtonElement>) => {
+    if (!e.isPrimary || e.button !== 0) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    height.stop()
+    drag.current = { id: e.pointerId, start: e.clientY, height: height.get(), last: e.clientY, time: e.timeStamp, velocity: 0, moved: false }
   }
-
-  useEffect(() => {
-    onSize({ right: 0, bottom: Math.round(vh() * SNAPS[Math.min(snap, 1)]) })
-  }, [snap, onSize])
-
-  useEffect(() => {
-    if (expandTo != null && expandTo !== snap) goTo(expandTo)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expandTo])
+  const move = (e: PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const dy = d.start - e.clientY
+    if (!d.moved && Math.abs(dy) < 5) return
+    d.moved = true
+    if (e.timeStamp > d.time) d.velocity = (d.last - e.clientY) / (e.timeStamp - d.time)
+    d.last = e.clientY
+    d.time = e.timeStamp
+    const [low, , high] = stops.current
+    height.set(Math.max(low, Math.min(high, d.height + dy)))
+  }
+  const end = (e: PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    const velocity = e.timeStamp - d.time < 90 ? d.velocity : 0
+    if (e.type === 'pointercancel') settle(snap)
+    else if (d.moved) settle(nearestStop(stops.current, height.get(), velocity))
+    else toggle()
+  }
+  const toggle = () => settle(nextSnap(stops.current, snap))
 
   return (
     <motion.aside
-      className="sheet glass-wine"
+      ref={panel}
+      className={narrow ? 'sheet glass-wine' : 'drawer glass-wine'}
       aria-label={label}
-      style={{ y, height: `${SNAPS[2] * 100}dvh` }}
-      drag="y"
-      dragConstraints={{ top: 0, bottom: full() - vh() * SNAPS[0] }}
-      dragElastic={0.08}
-      dragMomentum={false}
-      onDragEnd={() => {
-        const visible = full() - y.get()
-        const nearest = SNAPS.map((s, i) => [Math.abs(vh() * s - visible), i] as const).sort((a, b) => a[0] - b[0])[0][1]
-        goTo(nearest as 0 | 1 | 2)
-      }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      initial={{ opacity: 0, y: narrow ? 18 : 0, x: narrow ? 0 : 24 }}
+      animate={{ opacity: 1, y: 0, x: 0 }}
+      transition={{ duration: reduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
     >
-      <button
-        type="button"
-        className="sheet__handle"
-        aria-label={snap === 2 ? 'Recolher painel' : 'Expandir painel'}
-        onClick={() => goTo(snap === 2 ? 0 : ((snap + 1) as 1 | 2))}
-      >
-        <span />
-      </button>
-      {header}
-      <div className="sheet__content" onPointerDownCapture={(e) => e.stopPropagation()}>
+      {narrow && (
+        <div className="sheet__head" ref={head}>
+          <button
+            type="button"
+            className="sheet__handle"
+            aria-label={snap === 2 ? 'Recolher painel' : 'Expandir painel'}
+            aria-expanded={snap !== 0}
+            onPointerDown={start}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={end}
+            onClick={(e) => { if (e.detail === 0) toggle() }}
+          >
+            <span />
+          </button>
+          <div onClick={() => { if (!snap) settle(1) }}>{header}</div>
+        </div>
+      )}
+      <div ref={content} className={narrow ? 'sheet__content' : 'drawer__content'} inert={narrow && snap === 0}>
         {children}
       </div>
     </motion.aside>

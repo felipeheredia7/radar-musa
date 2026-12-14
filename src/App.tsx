@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import type { Map as MlMap } from 'maplibre-gl'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
-import { GlobeMap, type GlobeFrame } from './map/GlobeMap'
+import type { GlobeFrame } from './map/GlobeMap'
 import { Orbit } from './map/Orbit'
 import { GlobeHalo, GlobeShade } from './map/GlobeLight'
 import { Sweep } from './map/Sweep'
@@ -10,7 +10,7 @@ import { Brand } from './components/Brand'
 import { CitySearch } from './components/CitySearch'
 import { ProcessSteps } from './components/ProcessSteps'
 import { ListFallback } from './components/ListFallback'
-import { LocalView } from './features/LocalView'
+import { useVisualViewport } from './hooks/useVisualViewport'
 import { useLocal } from './state/local'
 import { useOps } from './state/ops'
 import { loadDistricts, territoryCache } from './providers/territory'
@@ -25,17 +25,20 @@ import './styles/opening.css'
 import './styles/arrival.css'
 import './styles/local.css'
 
+const GlobeMap = lazy(() => import('./map/GlobeMap').then((m) => ({ default: m.GlobeMap })))
+const LocalView = lazy(() => import('./features/LocalView').then((m) => ({ default: m.LocalView })))
+
 const LEFT_INSET = 0.36 // 36% da largura reservados à pergunta (seção 3)
 const GLOBE_CENTER: [number, number] = [-53, -16]
 const params = new URLSearchParams(location.search)
 const FORCE_LIST = params.get('modo') === 'lista'
-// A partir da segunda visita, o app abre direto em Hoje, na região salva (seção 1).
-const RETURNING = !FORCE_LIST && useRadar.getState().visits > 0 && !!useRadar.getState().cityCode
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export default function App() {
+  useVisualViewport()
   const mapRef = useRef<MlMap | null>(null)
+  const [cityOutline, setCityOutline] = useState<AreaFeature | null>(null)
   const [frame, setFrame] = useState<GlobeFrame | null>(null)
   const [noWebGL, setNoWebGL] = useState(false)
   const reduced = useReducedMotion()
@@ -49,25 +52,20 @@ export default function App() {
 
   // Sequência em andamento: a varredura espera este sinal; "Pular" o dispara na hora.
   const run = useRef({ id: 0, skip: false, sweepDone: () => {}, target: null as CameraTarget | null })
+  const finishSweep = useCallback(() => run.current.sweepDone(), [])
   const [sweepAt, setSweepAt] = useState<{ x: number; y: number } | null>(null)
   const [fading, setFading] = useState(false)
   const [mapReady, setMapReady] = useState<MlMap | null>(null)
-  const [entering, setEntering] = useState(RETURNING)
+  const [entering, setEntering] = useState(() => !FORCE_LIST && !!city && useRadar.getState().visits > 0)
   const [baseDown, setBaseDown] = useState(false)
   const [spinPaused, setSpinPaused] = useState(false)
-
-  const onReady = useCallback((map: MlMap) => {
-    mapRef.current = map
-    addOutlineLayers(map)
-    setMapReady(map)
-    if (RETURNING) void exploreRef.current(undefined, { quiet: true })
-  }, [])
 
   const explore = async (override?: Municipality, opts: { quiet?: boolean } = {}) => {
     const map = mapRef.current
     const code = override?.code ?? useRadar.getState().cityCode
     const city = code ? territoryCache.getMunicipality(code) : undefined
-    if (!map || !city) return
+    if (!map || !city || useRadar.getState().phase !== 'globe') return
+    void import('./features/LocalView')
     const id = ++run.current.id
     run.current.skip = !!opts.quiet
     run.current.target = null
@@ -91,7 +89,7 @@ export default function App() {
     }
     step({ id: 'outline', label: 'Contorno da cidade', status: 'done' })
 
-    // 2. Buscas da cidade, pelo provedor ativo (demo agora; Google Ads no piloto).
+    // 2. Buscas da cidade no Google Ads.
     step({ id: 'search', label: 'Buscas por produto', detail: 'Analisando', status: 'running' })
     const productIds = scenario.products.map((p) => p.id)
     const readings = await metrics.getMetrics(city.code, productIds)
@@ -106,10 +104,17 @@ export default function App() {
     // 3. Enquadramento final e varredura do ponteiro apontando para a cidade.
     // Margens do enquadramento final: barra da marca em cima, barra da cidade embaixo.
     const narrow = map.getContainer().clientWidth < 768
-    const framing = narrow ? { top: 110, bottom: 190, left: 20, right: 20 } : { top: 100, bottom: 150, left: 100, right: 100 }
+    const h = map.getContainer().clientHeight
+    const framing = narrow
+      ? { top: Math.min(84, h * 0.21), bottom: Math.min(242, h * 0.48), left: 24, right: 24 }
+      : { top: Math.min(100, h * 0.24), bottom: Math.min(150, h * 0.32), left: 72, right: 72 }
     const target = targetFor(map, outline, framing)
-    if (!target) return
+    if (!target) {
+      setNoWebGL(true)
+      return
+    }
     run.current.target = target
+    setCityOutline(outline)
     setOutline(map, outline)
     const [w, s, e, n] = target.bbox
     const p = map.project([(w + e) / 2, (s + n) / 2])
@@ -132,13 +137,16 @@ export default function App() {
       map.jumpTo({ center: target.center, zoom: target.zoom, padding: { left: 0, right: 0, top: 0, bottom: 0 } })
       setFading(false)
     } else {
-      await flyToTarget(map, target, { duration: flightDuration(map.getZoom(), target.zoom) })
+      await flyToTarget(map, target, { duration: narrow ? 1050 : flightDuration(map.getZoom(), target.zoom) })
     }
     if (!alive()) return
     if (run.current.skip) map.jumpTo({ center: target.center, zoom: target.zoom, padding: { left: 0, right: 0, top: 0, bottom: 0 } })
 
     // 5. A câmera pousa e revela o contorno.
-    await revealOutline(map, reduced || run.current.skip ? 0 : 900).done
+    const reveal = revealOutline(map, reduced || run.current.skip ? 0 : narrow ? 380 : 900)
+    run.current.sweepDone = reveal.finish
+    await reveal.done
+    run.current.sweepDone = () => {}
     if (!alive()) return
     setPhase('city')
     registerVisit()
@@ -147,8 +155,13 @@ export default function App() {
       setEntering(false)
     }
   }
-  const exploreRef = useRef(explore)
-  exploreRef.current = explore
+  const onReady = (map: MlMap) => {
+    mapRef.current = map
+    addOutlineLayers(map)
+    setMapReady(map)
+    // Em visitas seguintes, abra Hoje assim que o mapa ficar pronto.
+    if (entering) void explore(undefined, { quiet: true })
+  }
 
   const skip = () => {
     const r = run.current
@@ -169,10 +182,9 @@ export default function App() {
     setPhase('globe')
     const w = map.getContainer().clientWidth
     const padding = { left: w < 768 ? 0 : Math.round(w * LEFT_INSET), right: 0, top: 0, bottom: 0 }
+    map.once('moveend', () => requestAnimationFrame(() => window.dispatchEvent(new Event('radar:refit'))))
     if (reduced) map.jumpTo({ center: GLOBE_CENTER, zoom: 2.4, padding })
-    else map.flyTo({ center: GLOBE_CENTER, zoom: 2.4, padding, duration: 2200, essential: true })
-    // O GlobeMap reajusta o diâmetro do globo ao fim do movimento.
-    map.once('moveend', () => window.dispatchEvent(new Event('radar:refit')))
+    else map.flyTo({ center: GLOBE_CENTER, zoom: 2.4, padding, duration: w < 768 ? 750 : 1400, essential: true })
   }
 
   // Sair da conta: para a sincronização, limpa o aparelho e volta ao login.
@@ -187,7 +199,11 @@ export default function App() {
   }
 
   if (FORCE_LIST || noWebGL) {
-    return <ListFallback scenario={scenario} initial={city} reason={noWebGL ? 'webgl' : 'escolha'} />
+    return (
+      <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>
+        <ListFallback scenario={scenario} initial={city} reason={noWebGL ? 'webgl' : 'escolha'} />
+      </MotionConfig>
+    )
   }
 
   const busy = phase === 'sweep' || phase === 'flying'
@@ -198,13 +214,21 @@ export default function App() {
 
       <header className="topbar">
         <Brand />
+        {baseDown && (
+          <p className="basemap-down" role="status">
+            <span>Mapa indisponível</span> <a href="?modo=lista">Ver em lista</a>
+          </p>
+        )}
+        {!reduced && phase === 'globe' && !entering && (
+          <button type="button" className="globe-pause" aria-pressed={spinPaused} onClick={() => setSpinPaused((v) => !v)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d={spinPaused ? 'M4 2 14 8 4 14Z' : 'M3 2h3v12H3zM10 2h3v12h-3z'} />
+            </svg>
+            <span className="sr-only">{spinPaused ? 'Girar o globo' : 'Pausar o globo'}</span>
+          </button>
+        )}
       </header>
-      {baseDown && (
-        <p className="basemap-down" role="status">
-          O mapa de fundo não carregou. O resto continua funcionando.{' '}
-          <a href="?modo=lista">Ver em lista</a>
-        </p>
-      )}
+      {entering && <p className="returning" role="status">Abrindo seu radar…</p>}
 
       <AnimatePresence>
         {phase === 'globe' && !entering && (
@@ -213,7 +237,7 @@ export default function App() {
             initial={{ opacity: 0, x: -24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -24, transition: { duration: 0.25 } }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+            transition={{ duration: reduced ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}
           >
             {/* A marca já está no topo: aqui vai um fato concreto sobre o que o radar lê. */}
             <p className="opening__eyebrow">
@@ -233,17 +257,13 @@ export default function App() {
               }}
             >
               <CitySearch territory={territoryCache} value={city} onChange={(m: Municipality | null) => setCity(m?.code ?? null)} />
-              <button className="btn-gold" type="submit" disabled={!city}>
-                Explorar minha cidade
+              <button className="btn-gold" type="submit" disabled={!city || !mapReady}>
+                {city && !mapReady ? 'Preparando o mapa…' : 'Explorar minha cidade'}
               </button>
-              {steps.some((s) => s.status === 'warn') && <ProcessSteps steps={steps} />}
+              {steps.some((s) => s.status === 'warn') && (
+                <p className="opening__warning" role="alert">Não foi possível abrir o mapa. <a href="?modo=lista">Continuar em lista</a></p>
+              )}
             </form>
-            {!reduced && (
-              <button type="button" className="globe-pause" aria-pressed={spinPaused} onClick={() => setSpinPaused((v) => !v)}>
-                <span aria-hidden="true">{spinPaused ? '▶' : '❚❚'}</span>
-                {spinPaused ? 'Girar o globo' : 'Pausar o globo'}
-              </button>
-            )}
           </motion.section>
         )}
       </AnimatePresence>
@@ -265,31 +285,36 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {phase === 'city' && city && mapReady && (
-        <LocalView
-          map={mapReady}
-          scenario={view}
-          city={city}
-          reduced={reduced}
-          onBackToGlobe={backToGlobe}
-          onReset={resetDemo}
-        />
+      {phase === 'city' && city && cityOutline && mapReady && (
+        <Suspense fallback={<p className="returning" role="status">Abrindo sua cidade…</p>}>
+          <LocalView
+            map={mapReady}
+            scenario={view}
+            city={city}
+            cityOutline={cityOutline}
+            reduced={reduced}
+            onBackToGlobe={backToGlobe}
+            onReset={resetDemo}
+          />
+        </Suspense>
       )}
 
       {/* O mapa vem por último na ordem de foco: pergunta, busca e painéis primeiro. */}
       <div className="stage">
         {phase === 'globe' || phase === 'sweep' ? <GlobeHalo frame={frame} /> : null}
-        <GlobeMap
-          leftInset={LEFT_INSET}
-          spinning={phase === 'globe' && !spinPaused}
-          onReady={onReady}
-          onFrame={setFrame}
-          onWebGLMissing={() => setNoWebGL(true)}
-          onBaseMapDown={() => setBaseDown(true)}
-        />
+        <Suspense fallback={null}>
+          <GlobeMap
+            leftInset={LEFT_INSET}
+            spinning={phase === 'globe' && !spinPaused}
+            onReady={onReady}
+            onFrame={setFrame}
+            onWebGLMissing={() => setNoWebGL(true)}
+            onBaseMapDown={() => setBaseDown(true)}
+          />
+        </Suspense>
         {phase === 'globe' || phase === 'sweep' ? <GlobeShade frame={frame} /> : null}
         {phase === 'globe' && !entering && <Orbit frame={frame} />}
-        {sweepAt && frame && <Sweep frame={frame} target={sweepAt} onDone={() => run.current.sweepDone()} />}
+        {sweepAt && frame && <Sweep frame={frame} target={sweepAt} onDone={finishSweep} />}
       </div>
     </div>
     </MotionConfig>

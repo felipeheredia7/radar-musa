@@ -48,6 +48,6 @@ export function flyToDistrict(map: MlMap, f: Feature<Polygon | MultiPolygon>, pa
       [w, s],
       [e, n],
     ],
-    { padding, duration: reduced ? 0 : 1600, maxZoom: 16.2, essential: true },
+    { padding, duration: reduced ? 0 : 720, maxZoom: 16.2, essential: true },
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import type { Product } from '../data/scenarios/types'
 import type { Business } from '../providers/types'
@@ -17,7 +17,7 @@ interface Props {
 }
 
 /**
- * O marcador se expande numa prévia vertical (seção 1, 49–65 s):
+ * Prévia vertical da proposta (seção 1, 49–65 s):
  * foto do frasco, nome do salão e convite aparecem juntos. Depois do aceite, entra o QR.
  */
 export function StoryStage({ product, partner, saleMode, campaign, active, counterUrl, reduced }: Props) {
@@ -25,26 +25,25 @@ export function StoryStage({ product, partner, saleMode, campaign, active, count
   const stock = useOps((s) => s.stock[product.id] ?? 0)
   const [src, setSrc] = useState<string | null>(null)
   const [qr, setQr] = useState<string | null>(null)
-  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null)
-
-  // Ponto de partida: o marcador do parceiro na tela.
-  useLayoutEffect(() => {
-    const pin = document.querySelector(`.biz-marker[data-id="${partner.id}"] .biz-marker__pin`)
-    const stage = document.querySelector('.story-stage')
-    if (!pin || !stage) return
-    const a = pin.getBoundingClientRect()
-    const b = stage.getBoundingClientRect()
-    setOrigin({ x: a.x + a.width / 2 - (b.x + b.width / 2), y: a.y + a.height / 2 - (b.y + b.height / 2) })
-  }, [partner.id])
 
   useEffect(() => {
     let alive = true
-    const { line, availability } = offerLine(product, saleMode, stock)
-    renderStory({ partnerName: partner.name, product, line, availability, sellerName, proposal: !active }).then((c) => {
-      if (alive) setSrc(c.toDataURL('image/png'))
-    })
+    let url: string | undefined
+    // Agrupa a digitação do nome antes de desenhar um novo Story de 1080 × 1920.
+    const timer = setTimeout(async () => {
+      const { line, availability } = offerLine(product, saleMode, stock)
+      const canvas = await renderStory({ partnerName: partner.name, product, line, availability, sellerName, proposal: !active })
+      if (!alive) return
+      canvas.toBlob((blob) => {
+        if (!alive || !blob) return
+        url = URL.createObjectURL(blob)
+        setSrc(url)
+      })
+    }, 200)
     return () => {
       alive = false
+      clearTimeout(timer)
+      if (url) URL.revokeObjectURL(url)
     }
   }, [product, partner.name, saleMode, stock, sellerName, active])
 
@@ -65,10 +64,9 @@ export function StoryStage({ product, partner, saleMode, campaign, active, count
     <div className="story-stage" aria-live="polite">
       <motion.figure
         className="story-card"
-        initial={origin && !reduced ? { opacity: 0, x: origin.x, y: origin.y, scale: 0.08 } : { opacity: 0 }}
-        animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-        transition={{ duration: reduced ? 0.2 : 0.6, ease: [0.22, 1, 0.36, 1] }}
-        key={`${partner.id}-${product.id}-${origin ? 'o' : 'n'}`}
+        initial={{ opacity: 0, scale: reduced ? 1 : 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: reduced ? 0 : 0.22 }}
       >
         {src ? <img src={src} alt={`Prévia do Story: ${product.shortName}, indicação de ${partner.name}`} /> : <div className="story-card__ph" />}
         <figcaption>{active ? 'Story 1080 × 1920 · pronto para baixar' : 'Prévia da proposta · 1080 × 1920'}</figcaption>

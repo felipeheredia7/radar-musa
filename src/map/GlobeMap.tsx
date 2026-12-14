@@ -17,7 +17,7 @@ export interface GlobeFrame {
 }
 
 interface Props {
-  /** Fração da largura reservada à esquerda para texto (desloca o centro útil). */
+  /** Fração da largura reservada à esquerda no desktop. */
   leftInset: number
   /** Rotação lenta em repouso. Desligar antes de qualquer voo de câmera. */
   spinning: boolean
@@ -49,42 +49,45 @@ const BRAZIL: [number, number] = [-53, -16]
 
 export function GlobeMap({ leftInset, spinning, onReady, onFrame, onWebGLMissing, onBaseMapDown }: Props) {
   const el = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<MlMap | null>(null)
+  const resume = useRef<() => void>(() => {})
   const reduced = useReducedMotion()
   const spin = useRef({ active: spinning && !reduced, touched: false, lastTs: 0 })
 
   useEffect(() => {
     const container = el.current
     if (!container) return
-    if (!hasWebGL()) {
+    let map: MlMap
+    try {
+      map = new maplibregl.Map({
+        container,
+        style: radarStyle(),
+        center: BRAZIL,
+        zoom: 2,
+        attributionControl: { compact: true },
+        hash: import.meta.env.DEV ? 'map' : false, // em dev, #map=z/lat/lng facilita conferir o estilo
+        maxPitch: 60,
+        pixelRatio: Math.min(window.devicePixelRatio, 2),
+        canvasContextAttributes: { antialias: !window.matchMedia('(pointer: coarse)').matches },
+      })
+    } catch {
       onWebGLMissing?.()
       return
     }
-
-    const map = new maplibregl.Map({
-      container,
-      style: radarStyle(),
-      center: BRAZIL,
-      zoom: 2,
-      attributionControl: { compact: true },
-      hash: import.meta.env.DEV ? 'map' : false, // em dev, #map=z/lat/lng facilita conferir o estilo
-      maxPitch: 60,
-      canvasContextAttributes: { antialias: true },
-    })
-    mapRef.current = map
+    const app = container.closest<HTMLElement>('.app')!
+    let last: GlobeFrame | null = null
 
     const fit = () => {
       // Só enquadra o globo; na vista da cidade a câmera é da sequência de chegada.
-      if (map.getZoom() >= 4.5) return report()
+      if (!app.classList.contains('phase-globe') || map.getZoom() >= 4.5 || app.querySelector('.is-editing')) return
       const w = container.clientWidth
       const h = container.clientHeight
       const mobile = w < 768
+      const opening = app.querySelector<HTMLElement>('.opening')
+      const top = mobile ? (app.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 64) : 0
+      const bottom = mobile && opening ? Math.max(0, Math.min(h - top - 32, h - opening.offsetTop + 8)) : 0
       const left = mobile ? 0 : Math.round(w * leftInset)
-      const top = mobile ? (w < 420 ? 100 : 72) : 0 // abaixo da barra da marca (2 linhas em telas estreitas)
-      const bottom = mobile ? Math.round(h * 0.48) : 0
       map.setPadding({ left, right: 0, top, bottom })
-      // Diâmetro alvo: ~82% da altura no desktop; metade de cima no celular (seção 3).
-      const targetR = mobile ? (Math.min(h - top - bottom, w) * 0.9) / 2 : (h * 0.82) / 2
+      const targetR = mobile ? Math.max(20, Math.min((h - top - bottom) * 0.45, w * 0.36)) : Math.min(h * 0.41, w * 0.26)
       if (map.getZoom() < 4.5) {
         for (let i = 0; i < 2; i++) {
           const r = measureGlobeRadius(map)
@@ -95,15 +98,16 @@ export function GlobeMap({ leftInset, spinning, onReady, onFrame, onWebGLMissing
     }
 
     const report = () => {
-      if (!onFrame) return
+      if (!onFrame || !app.classList.contains('phase-globe')) return
       const { left = 0, right = 0, top = 0, bottom = 0 } = map.getPadding()
       const w = container.clientWidth
       const h = container.clientHeight
-      onFrame({
-        cx: left + (w - left - right) / 2,
-        cy: top + (h - top - bottom) / 2,
-        r: map.getZoom() < 4.5 ? measureGlobeRadius(map) : 0,
-      })
+      const cx = left + (w - left - right) / 2
+      const cy = top + (h - top - bottom) / 2
+      const r = map.getZoom() < 4.5 ? measureGlobeRadius(map) : 0
+      if (last && last.cx === cx && last.cy === cy && Math.abs(last.r - r) < 0.25) return
+      last = { cx, cy, r }
+      onFrame(last)
     }
 
     // Balanço lento em torno do Brasil (±9°), para o país ficar sempre no lado iluminado.
@@ -112,6 +116,12 @@ export function GlobeMap({ leftInset, spinning, onReady, onFrame, onWebGLMissing
     let phaseT = 0
     const tick = (ts: number) => {
       const s = spin.current
+      raf = 0
+      if (!s.active || document.hidden || map.getZoom() >= 3.5) return
+      if (s.lastTs && ts - s.lastTs < 32) {
+        raf = requestAnimationFrame(tick)
+        return
+      }
       const dt = s.lastTs ? Math.min(ts - s.lastTs, 50) : 0
       s.lastTs = ts
       if (s.active && !map.isMoving() && map.getZoom() < 3.5) {
@@ -121,6 +131,11 @@ export function GlobeMap({ leftInset, spinning, onReady, onFrame, onWebGLMissing
       }
       raf = requestAnimationFrame(tick)
     }
+    const play = () => {
+      if (ready && spin.current.active && !raf && !document.hidden) raf = requestAnimationFrame(tick)
+    }
+    resume.current = play
+    document.addEventListener('visibilitychange', play)
     const stopSpin = () => {
       spin.current.active = false
       spin.current.touched = true
@@ -135,9 +150,16 @@ export function GlobeMap({ leftInset, spinning, onReady, onFrame, onWebGLMissing
     const start = () => {
       if (ready) return
       ready = true
+      if (container.clientWidth < 768) {
+        const credit = container.querySelector<HTMLDetailsElement>('.maplibregl-ctrl-attrib')
+        if (credit) {
+          credit.open = false
+          credit.classList.remove('maplibregl-compact-show')
+        }
+      }
       fit()
       onReady?.(map)
-      raf = requestAnimationFrame(tick)
+      play()
     }
     map.on('load', start)
     let baseDown = false
@@ -160,14 +182,27 @@ export function GlobeMap({ leftInset, spinning, onReady, onFrame, onWebGLMissing
 
     const ro = new ResizeObserver(fit)
     ro.observe(container)
-    window.addEventListener('radar:refit', fit)
+    let observed: Element | null = null
+    const refit = () => {
+      const opening = app.querySelector('.opening')
+      if (observed !== opening) {
+        if (observed) ro.unobserve(observed)
+        if (opening) ro.observe(opening)
+        observed = opening
+      }
+      fit()
+      play()
+    }
+    refit()
+    window.addEventListener('radar:refit', refit)
     return () => {
-      window.removeEventListener('radar:refit', fit)
+      window.removeEventListener('radar:refit', refit)
       clearTimeout(slow)
       cancelAnimationFrame(raf)
       ro.disconnect()
+      document.removeEventListener('visibilitychange', play)
+      resume.current = () => {}
       map.remove()
-      mapRef.current = null
     }
     // Montagem única: a câmera é controlada por eventos depois disso.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,16 +213,8 @@ export function GlobeMap({ leftInset, spinning, onReady, onFrame, onWebGLMissing
     if (spinning) spin.current.touched = false
     spin.current.active = spinning && !reduced && !spin.current.touched
     spin.current.lastTs = 0
+    resume.current()
   }, [spinning, reduced])
 
   return <div ref={el} className="globe-map" aria-label="Mapa do Radar Musa" role="region" />
-}
-
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') || c.getContext('webgl'))
-  } catch {
-    return false
-  }
 }

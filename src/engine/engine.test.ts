@@ -21,6 +21,18 @@ const BS = 'VEL-BS-DGI'
 const GL = 'VEL-GL-DOM'
 const CR = 'VEL-CR-GUM'
 
+it('preserva o histórico anterior e ignora pedidos e chaves repetidos no mesmo lote', () => {
+  const sale: OperationEvent = { key: 'a', stage: 'order_paid', accountId: 'loja1', at: '2026-12-01T13:30:00Z', productId: BS, externalOrderId: '101' }
+  const before = addEvents(emptyLog(), [sale])
+  const next = addEvents(before, [sale, { ...sale, key: 'b' }, { ...sale, key: 'c', accountId: 'loja2' }, { ...sale, key: 'd', accountId: 'loja2' }])
+  expect([...before.byKey.keys()]).toEqual(['a'])
+  expect(before.orderIndex.size).toBe(1)
+  expect([...next.byKey.keys()]).toEqual(['a', 'c'])
+  expect(next.orderIndex.size).toBe(2)
+  expect(addEvents(next, [sale])).toBe(next)
+  expect(addEvent(next, { ...sale, key: 'b' }).event).toBe(sale)
+})
+
 describe('Cenário MSA · seção 7', () => {
   it('líderes: Body Splash em Porto Alegre, Creatina Gummy em Caxias, Gloss em Gramado', () => {
     expect(analyzeCity(msaScenario, POA)!.ranking.leaderId).toBe(BS)

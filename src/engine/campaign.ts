@@ -117,6 +117,8 @@ export function offerLine(product: Product, mode: SaleMode, stockInArea: number)
 }
 
 /** URL pública da oferta. Em demo, a base é configurável (VITE_DEMO_BASE_URL). */
+export const demoBaseUrl = () => (import.meta.env.VITE_DEMO_BASE_URL as string | undefined) || location.origin
+
 export function offerUrl(base: string, token: string): string {
   return `${base.replace(/\/$/, '')}/p/${token}`
 }

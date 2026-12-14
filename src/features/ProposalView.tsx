@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { Product, Scenario } from '../data/scenarios/types'
 import type { Business } from '../providers/types'
-import { approachText, buildCampaign, offerUrl, type Campaign } from '../engine/campaign'
+import { approachText, buildCampaign, demoBaseUrl, offerLine, offerUrl, type Campaign } from '../engine/campaign'
 import { funnel, addEvents, emptyLog } from '../engine/events'
 import { useOps } from '../state/ops'
 import { SEGMENT_LABEL } from '../map/segments'
 import { downloadCanvas, renderCounter, renderStory } from '../pieces/render'
-import { offerLine } from '../engine/campaign'
 import { addDays } from '../engine/dates'
 import { DEMO_TODAY } from '../data/scenarios/history'
 
@@ -22,8 +21,6 @@ const STATUS_LABEL: Record<string, string> = {
   recusou: 'Recusou',
 }
 
-export const demoBaseUrl = () => (import.meta.env.VITE_DEMO_BASE_URL as string | undefined) || location.origin
-
 interface Props {
   scenario: Scenario
   product: Product
@@ -32,14 +29,16 @@ interface Props {
   onSaleMode: (m: 'estoque' | 'afiliada') => void
   onBack: () => void
   onClose: () => void
+  preview?: ReactNode
   onTestAsCustomer: (token: string) => void
 }
 
 /** Proposta, registro do aceite e kit de divulgação. */
-export function ProposalView({ product, partner, saleMode, onSaleMode, onBack, onClose, onTestAsCustomer }: Props) {
+export function ProposalView({ product, partner, saleMode, onSaleMode, onBack, onClose, onTestAsCustomer, preview }: Props) {
   const ops = useOps()
   // Guarda o local para a fila de Hoje e a página da oferta.
-  useEffect(() => ops.remember(partner), [ops, partner])
+  const remember = ops.remember
+  useEffect(() => remember(partner), [remember, partner])
   const status = ops.partners[partner.id]?.status ?? 'novo'
   const campaign: Campaign | undefined = ops.campaigns.find((c) => c.partnerId === partner.id && c.productId === product.id)
   const active = !!campaign && (status === 'ativo' || status === 'aceitou')
@@ -67,6 +66,7 @@ export function ProposalView({ product, partner, saleMode, onSaleMode, onBack, o
       setToast('Abordagem copiada. Revise e envie pelo canal comercial.')
     } catch {
       setToast('Não foi possível copiar. Selecione o texto e copie.')
+      return
     }
     if (status === 'novo' || status === 'reservado') ops.setStatus(partner.id, 'abordado', 'Abordagem copiada')
   }
@@ -92,12 +92,6 @@ export function ProposalView({ product, partner, saleMode, onSaleMode, onBack, o
   const counterUrl = campaign ? offerUrl(base, campaign.tokens.balcao) : ''
   const short = (u: string) => u.replace(/^https?:\/\//, '')
 
-  const counts = useMemo(() => {
-    if (!campaign) return null
-    const log = addEvents(emptyLog(), ops.events.map((e) => ({ ...e, isPreview: false })))
-    return funnel(log, { accountId: ops.accountId, window: { from: '2000-01-01', to: '2999-12-31' } }, { campaignId: campaign.id })
-  }, [campaign, ops.events, ops.accountId])
-
   const downloadStory = async () => {
     const { line, availability } = offerLine(product, saleMode, ops.stock[product.id] ?? 0)
     const c = await renderStory({ partnerName: partner.name, product, line, availability, sellerName: ops.sellerName, proposal: !active })
@@ -110,8 +104,12 @@ export function ProposalView({ product, partner, saleMode, onSaleMode, onBack, o
     downloadCanvas(c, `balcao-${slug(partner.name)}-${slug(product.shortName)}-demo.png`)
   }
   const copyLink = async () => {
-    await navigator.clipboard.writeText(statusUrl).catch(() => {})
-    setToast('Link do Status copiado.')
+    try {
+      await navigator.clipboard.writeText(statusUrl)
+      setToast('Link do Status copiado.')
+    } catch {
+      setToast('Selecione o link do Status para copiar.')
+    }
   }
 
   return (
@@ -263,25 +261,11 @@ export function ProposalView({ product, partner, saleMode, onSaleMode, onBack, o
               {campaign.status === 'ativa' ? 'Pausar oferta' : 'Reativar oferta'}
             </button>
           </div>
-          {counts && (
-            <dl className="kit__counts" aria-label="Resultados de teste desta campanha">
-              <div>
-                <dt>Visualizações</dt>
-                <dd>{counts.views}</dd>
-              </div>
-              <div>
-                <dt>Cliques no WhatsApp</dt>
-                <dd>{counts.clicks}</dd>
-              </div>
-              <div>
-                <dt>Pedidos</dt>
-                <dd>{counts.paidOrders}</dd>
-              </div>
-            </dl>
-          )}
+          <CampaignResults campaignId={campaign.id} />
         </motion.div>
       )}
 
+      {preview}
       <AnimatePresence>
         {toast && (
           <motion.p className="toast" role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -290,6 +274,31 @@ export function ProposalView({ product, partner, saleMode, onSaleMode, onBack, o
         )}
       </AnimatePresence>
     </div>
+  )
+}
+
+function CampaignResults({ campaignId }: { campaignId: string }) {
+  const events = useOps((s) => s.events)
+  const accountId = useOps((s) => s.accountId)
+  const counts = useMemo(() => {
+    const log = addEvents(emptyLog(), events.map((e) => ({ ...e, isPreview: false })))
+    return funnel(log, { accountId, window: { from: '2000-01-01', to: '2999-12-31' } }, { campaignId })
+  }, [campaignId, events, accountId])
+  return (
+    <dl className="kit__counts" aria-label="Resultados de teste desta campanha">
+      <div>
+        <dt>Visualizações</dt>
+        <dd>{counts.views}</dd>
+      </div>
+      <div>
+        <dt>Cliques no WhatsApp</dt>
+        <dd>{counts.clicks}</dd>
+      </div>
+      <div>
+        <dt>Pedidos</dt>
+        <dd>{counts.paidOrders}</dd>
+      </div>
+    </dl>
   )
 }
 

@@ -2,7 +2,6 @@
 // Fontes: IBGE (Localidades, SIDRA 6579, Malhas v3) e OpenStreetMap (Overpass, ODbL).
 // Uso: node scripts/fetch-territory.mjs
 import { mkdir, writeFile } from 'node:fs/promises'
-import osmtogeojson from 'osmtogeojson'
 
 const OUT = new URL('../src/data/territory/', import.meta.url)
 const IBGE = 'https://servicodados.ibge.gov.br/api'
@@ -14,8 +13,6 @@ const FOCUS = [
   { code: '4305108', slug: 'caxias-do-sul' },
   { code: '4309100', slug: 'gramado' },
 ]
-// Bairros de Porto Alegre usados na cena (nomes como no OSM).
-const DISTRICTS = ['Moinhos de Vento', 'Rio Branco']
 
 async function getJson(url, init) {
   const res = await fetch(url, { ...init, headers: { ...UA, ...(init?.headers ?? {}) } })

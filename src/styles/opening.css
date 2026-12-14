@@ -1,14 +1,18 @@
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
 .app {
-  position: relative;
-  height: 100dvh;
+  position: fixed;
+  top: var(--visible-y, 0px);
+  height: var(--visible-h, 100dvh);
   width: 100%;
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
 }
 
 .stage {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100dvh;
   z-index: 0;
 }
 
@@ -65,39 +69,6 @@
   pointer-events: auto;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.brand__logo {
-  display: block;
-  width: auto;
-  height: 58px;
-  filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.55));
-}
-.demo-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--hairline);
-  background: color-mix(in oklab, var(--obsidian) 70%, transparent);
-  backdrop-filter: blur(10px);
-  font-size: var(--fs-small);
-  font-weight: 600;
-  color: var(--champagne);
-  white-space: nowrap;
-}
-.demo-badge__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 10px var(--gold);
-}
-
 /* Coluna da pergunta: ~36% à esquerda no 16:9. */
 .opening {
   position: absolute;
@@ -139,7 +110,7 @@
 }
 .opening__form .btn-gold:disabled {
   opacity: 0.55;
-  cursor: progress;
+  cursor: not-allowed;
 }
 
 .city-search {
@@ -177,7 +148,10 @@
 .city-search__list {
   position: absolute;
   z-index: 10;
-  top: calc(100% + 6px);
+  bottom: calc(100% + 6px);
+  max-height: min(38dvh, 306px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   left: 0;
   right: 0;
   margin: 0;
@@ -204,76 +178,6 @@
 .city-search__pop {
   font-size: var(--fs-small);
   color: var(--ivory-52);
-}
-
-.city-chip {
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  bottom: var(--space-6);
-  translate: -50% 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
-}
-.city-chip div {
-  display: grid;
-}
-.city-chip span {
-  font-size: var(--fs-small);
-  color: var(--ivory-72);
-}
-
-.no-webgl {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  padding: var(--space-6);
-  color: var(--ivory-72);
-}
-
-/* Celular (390 × 844): globo na metade de cima, busca ao alcance do polegar. */
-@media (max-width: 767px) {
-  .opening {
-    left: var(--space-4);
-    right: var(--space-4);
-    top: auto;
-    bottom: var(--space-5);
-    translate: none;
-    width: auto;
-    gap: var(--space-4);
-  }
-  .opening__lead {
-    font-size: 1rem;
-  }
-  .opening__form .btn-gold {
-    width: 100%;
-  }
-  .city-search {
-    max-width: none;
-  }
-  .topbar {
-    padding: var(--space-4);
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
-  }
-  .opening {
-    bottom: calc(var(--space-4) + 44px); /* espaço para o crédito do mapa (botão de 44 px) */
-  }
-  .demo-badge {
-    font-size: 12px;
-    padding: 5px 10px;
-  }
-  .brand__logo {
-    height: 38px;
-  }
-  .city-chip {
-    left: var(--space-4);
-    right: var(--space-4);
-    translate: none;
-    justify-content: space-between;
-  }
 }
 
 /* Halo dourado atrás da esfera: anel fino de luz e névoa vinho no espaço. */
@@ -418,78 +322,42 @@
   }
 }
 
-/* Aviso discreto quando o servidor do mapa de fundo não responde. */
 .basemap-down {
-  position: absolute;
-  z-index: 7;
-  top: 22px;
-  left: 50%;
-  translate: -50% 0;
-  max-width: 460px;
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-m);
-  border: 1px solid color-mix(in oklab, var(--rose) 55%, transparent);
-  background: rgb(8 7 7 / 0.85);
-  font-size: 12px;
+  margin: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: var(--ivory-72);
+  font-size: 12px;
 }
-.basemap-down a {
-  color: var(--champagne);
-}
-@media (max-width: 767px) {
-  .basemap-down {
-    top: 196px;
-    left: var(--space-4);
-    right: var(--space-4);
-    translate: none;
-    max-width: none;
-  }
-}
-
-/* Pausa do giro do globo. */
-.globe-pause {
-  justify-self: start;
+.basemap-down a, .opening__warning a {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
   min-height: 44px;
-  padding: 0 var(--space-3) 0 0;
-  border: 0;
-  background: none;
-  color: rgb(255 247 238 / 0.72);
-  font: inherit;
-  font-size: var(--fs-small);
-  cursor: pointer;
-  transition: color 0.18s ease;
+  color: var(--champagne);
 }
-.globe-pause span {
-  display: inline-grid;
+.opening__warning { margin: 0; color: var(--rose); font-size: 14px; }
+.globe-pause {
+  flex: none;
+  display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  border: 1px solid rgb(229 182 88 / 0.45);
-  color: var(--gold);
-  font-size: 0.7rem;
-  letter-spacing: -0.1em;
-  transition: background 0.18s ease, transform 0.12s ease;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  background: rgb(25 21 22 / .84);
+  color: var(--champagne);
+  cursor: pointer;
 }
-.globe-pause:hover {
-  color: var(--ivory);
+.globe-pause:active { background: var(--plum); }
+.returning {
+  position: absolute;
+  inset: auto 0 15%;
+  z-index: 4;
+  text-align: center;
+  color: var(--champagne);
 }
-.globe-pause:hover span {
-  background: rgb(229 182 88 / 0.14);
-}
-.globe-pause:active span {
-  transform: scale(0.94);
-}
-.globe-pause:focus-visible {
-  outline: 2px solid var(--champagne);
-  outline-offset: 2px;
-  border-radius: 8px;
-}
-
+.city-search__cancel { display: none; }
 .city-search__none {
   margin: var(--space-2) 0 0;
   font-size: var(--fs-small);
@@ -497,13 +365,14 @@
 }
 
 /* Crédito do mapa: alvo de toque de 44 px no celular. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (pointer: coarse) {
   .maplibregl-ctrl-attrib-button {
     width: 44px !important;
     height: 44px !important;
     background-position: center !important;
     background-repeat: no-repeat !important;
   }
+  .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) { padding: 0; width: 44px; }
   .maplibregl-ctrl-attrib.maplibregl-compact {
     min-height: 44px;
     min-width: 44px;
@@ -521,4 +390,166 @@
   .opening__eyebrow {
     letter-spacing: 0.14em;
   }
+}
+
+/* A busca ocupa a janela visível durante a edição. O teclado pode reduzir
+   só o visualViewport, sem disparar o breakpoint de altura. */
+.topbar {
+  padding-top: calc(16px + var(--safe-top));
+  padding-inline: max(var(--edge-left), 4vw) max(var(--edge-right), 4vw);
+}
+.city-search__list { background: #28191d; }
+.city-search__option { padding-block: 8px; }
+.city-search__pop { flex: none; font-size: 12px; }
+.maplibregl-ctrl-bottom-right {
+  right: env(safe-area-inset-right, 0px);
+  bottom: var(--safe-bottom);
+}
+@media (max-width: 767px) {
+  .topbar {
+    gap: 8px;
+    padding: calc(10px + var(--safe-top)) var(--edge-right) 6px var(--edge-left);
+  }
+  .basemap-down {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+    line-height: 1.35;
+    text-align: right;
+  }
+  .basemap-down a { position: relative; min-height: 24px; }
+  .basemap-down a::before { content: ''; position: absolute; inset: -10px 0; }
+  .opening {
+    top: auto;
+    bottom: calc(64px + var(--safe-bottom));
+    left: var(--edge-left);
+    right: var(--edge-right);
+    width: auto;
+    max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 122px);
+    translate: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(10px, 1.6dvh, 16px);
+    overflow-y: auto;
+    padding: 4px;
+    margin-inline: -4px;
+    scrollbar-width: none;
+  }
+  .opening__eyebrow {
+    font-size: clamp(10px, 2.75vw, 12px);
+    letter-spacing: .07em;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  .opening__title {
+    font-size: clamp(36px, min(12vw, 6.4dvh), 56px);
+    line-height: .99;
+    letter-spacing: -.04em;
+  }
+  .opening__lead {
+    font-size: 1rem;
+    max-width: 42ch;
+    line-height: 1.4;
+    color: #dbd1ce;
+  }
+  .opening__form { gap: 10px; }
+  .opening__form .btn-gold { box-shadow: none; }
+  .opening__form .btn-gold { width: 100%; padding-inline: 12px; }
+  .city-search { max-width: none; }
+  .city-search__label { margin-bottom: 5px; }
+  .city-search__input { background: #1c1819; backdrop-filter: none; }
+  .city-search__input:focus-visible { outline: 0; }
+  .opening:has(.is-editing) {
+    inset: var(--safe-top) 0 0;
+    max-height: none;
+    z-index: 9;
+    margin: 0;
+    padding: 12px var(--edge-right) max(12px, var(--safe-bottom)) var(--edge-left);
+    background: linear-gradient(160deg, #25161a, var(--obsidian) 48%);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .opening:has(.is-editing) > :not(.opening__form),
+  .opening:has(.is-editing) .opening__form > :not(.city-search) { display: none; }
+  .opening:has(.is-editing) .opening__form {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .opening .city-search.is-editing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+  }
+  .opening .is-editing .city-search__label {
+    grid-column: 1 / -1;
+    font-size: 18px;
+    color: var(--ivory);
+  }
+  .opening .city-search__cancel {
+    display: block;
+    min-height: 52px;
+    border: 0;
+    background: transparent;
+    color: var(--champagne);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .city-search__list {
+    position: relative;
+    inset: auto;
+    grid-column: 1 / -1;
+    max-height: 100%;
+    width: 100%;
+    border-radius: 16px;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .city-search__none { grid-column: 1 / -1; }
+  .city-search__option { min-height: 50px; padding-inline: 10px; }
+  .phase-city:has(.sheet) .topbar { display: none; }
+  .phase-city:has(.sheet) .maplibregl-ctrl-bottom-right {
+    top: calc(118px + var(--safe-top));
+    bottom: auto;
+  }
+  .app .maplibregl-ctrl-attrib.maplibregl-compact {
+    border-radius: 22px;
+    max-width: calc(100vw - var(--edge-left) - var(--edge-right));
+    line-height: 1.2;
+    font-size: 11px;
+  }
+}
+@media (max-width: 767px) and (max-height: 660px) {
+  .opening { gap: 8px; }
+  .opening__lead { font-size: 14px; }
+  .opening__form .btn-gold, .city-search__input { min-height: 46px; }
+  .opening__form .city-search:not(.is-editing) .city-search__label { display: none; }
+}
+@media (max-width: 767px) and (max-height: 460px) {
+  .opening { bottom: calc(54px + var(--safe-bottom)); }
+  .opening__title br, .opening__lead, .opening__eyebrow { display: none; }
+  .opening__title span::before { content: ' '; }
+  .opening__title { font-size: 28px; }
+  .opening__form:has(:not(.is-editing).city-search) {
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+  }
+}
+@media (min-width: 768px) and (max-height: 640px) {
+  .opening {
+    top: calc(68px + var(--safe-top));
+    bottom: max(16px, var(--safe-bottom));
+    width: 42vw;
+    translate: none;
+    overflow-y: auto;
+    padding: 4px;
+    gap: 10px;
+    align-content: safe center;
+  }
+  .topbar { padding-top: calc(10px + var(--safe-top)); }
+  .brand__logo { height: 40px; }
+  .opening__eyebrow, .opening__lead { display: none; }
+  .opening__form .btn-gold { padding-inline: 12px; }
+  .opening:has(.is-editing) .opening__title { display: none; }
+  .opening .city-search__list { position: static; max-height: 32dvh; }
 }

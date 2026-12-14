@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Scenario } from '../data/scenarios'
 import type { Business, Municipality } from '../providers/types'
 import { areaName, territoryCache, useDistricts } from '../providers/territory'
@@ -36,7 +36,7 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
   const live = useLiveScenario(scenario, city)
   const analysis = useMemo(() => (city ? analyzeCity(live, city.code) : null), [live, city])
   const [productId, setProductId] = useState<string | null>(null)
-  const pid = productId ?? analysis?.ranking.leaderId ?? null
+  const pid = productId ?? analysis?.ranking.leaderId ?? scenario.products[0]?.id ?? null
   const product = scenario.products.find((p) => p.id === pid) ?? null
   const [saleMode, setSaleMode] = useState<'estoque' | 'afiliada'>('estoque')
   const districtsFc = useDistricts(city?.code)
@@ -46,6 +46,10 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
   const [selected, setSelected] = useState<string | null>(null)
   const [proposal, setProposal] = useState<string | null>(null)
   const [phoneToken, setPhoneToken] = useState<string | null>(null)
+  const preview = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (proposal) preview.current?.scrollIntoView({ block: 'start' })
+  }, [proposal])
   const partners = useOps((s) => s.partners)
   const places = useMemo(() => placesProvider(), [])
   const cityPlaces = useCityPlaces(city?.code ?? null)
@@ -70,6 +74,7 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
 
   const pickCity = (m: Municipality | null) => {
     setCity(m)
+    setProductId(null)
     setDistrict(null)
     setBusinesses([])
     setSelected(null)
@@ -105,7 +110,7 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
           <>
             <section className="list-mode__section" aria-labelledby="ls-what">
               <h2 id="ls-what">O que testar em {city.name}</h2>
-              <RankingList scenario={scenario} cityCode={city.code} cityName={city.name} selectedId={pid} onSelect={pickProduct} />
+              <RankingList scenario={live} cityCode={city.code} cityName={city.name} selectedId={pid} onSelect={pickProduct} />
             </section>
 
             <section className="list-mode__section" aria-labelledby="ls-where">
@@ -163,7 +168,7 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
             </section>
 
             {product && proposalPartner && (
-              <section className="list-mode__section list-mode__proposal" aria-label="Proposta">
+              <section ref={preview} className="list-mode__section list-mode__proposal" aria-label="Proposta">
                 <ProposalView
                   scenario={scenario}
                   product={product}
@@ -189,7 +194,7 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
                 ))}
               </fieldset>
               {customers.districts.length ? (
-                <table className="list-mode__table">
+                <div className="list-mode__scroll"><table className="list-mode__table">
                   <caption>Pessoas distintas por bairro e produto. Grupos com menos de {MIN_PEOPLE} pessoas ficam ocultos.</caption>
                   <thead>
                     <tr>
@@ -212,7 +217,7 @@ export function ListFallback({ scenario, initial, reason }: { scenario: Scenario
                         </tr>
                       ))}
                   </tbody>
-                </table>
+                </table></div>
               ) : (
                 <p className="list-mode__note">Sua carteira ainda não tem clientes com bairro informado em {city.name}.</p>
               )}

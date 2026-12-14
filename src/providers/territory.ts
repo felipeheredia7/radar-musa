@@ -25,7 +25,7 @@ export function loadDistricts(code: string): Promise<Districts | undefined> {
   if (have) return Promise.resolve(have)
   let job = districtJobs.get(code)
   if (!job) {
-    job = fetch(`${import.meta.env.BASE_URL}bairros/${code}.json`)
+    job = fetch(`${import.meta.env.BASE_URL}bairros/${code}.json`, { signal: AbortSignal.timeout(10000) })
       .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? (r.json() as Promise<Districts>) : undefined))
       .then(async (d) => {
         if (!d) {
@@ -95,7 +95,7 @@ export const territoryCache: TerritoryProvider = {
     try {
       const res = await fetch(
         `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=intermediaria`,
-        { signal },
+        { signal: signal ?? AbortSignal.timeout(10000) },
       )
       if (!res.ok) return undefined
       const gj = (await res.json()) as FeatureCollection<Polygon | MultiPolygon>

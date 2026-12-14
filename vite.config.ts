@@ -16,7 +16,6 @@ export default defineConfig({
         manualChunks(id: string) {
           if (!id.includes('node_modules')) return undefined
           if (id.includes('maplibre-gl')) return 'mapa'
-          if (/[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'animacao'
           if (/[\\/](react|react-dom|scheduler)[\\/]/.test(id) && !id.includes('server')) return 'react'
           return undefined
         },

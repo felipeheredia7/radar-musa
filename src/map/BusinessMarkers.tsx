@@ -1,17 +1,12 @@
-import { useEffect, useRef } from 'react'
-import * as maplibregl from 'maplibre-gl'
-import type { Map as MlMap } from 'maplibre-gl'
+import { useEffect, useEffectEvent, useMemo } from 'react'
+import { Marker, type Map as MlMap } from 'maplibre-gl'
 import type { Business } from '../providers/types'
+import { useReducedMotion } from '../hooks/useReducedMotion'
 import { SEGMENT_ICON, SEGMENT_LABEL } from './segments'
-
-// Marcadores dourados com ícone da atividade (seção 4).
-// Ficam todos montados: trocar de produto só alterna visibilidade.
-// Saída em 150 ms, entrada em 280 ms depois da saída (seção 3).
-
-
+import { groupPins } from './groupPins'
 
 interface Props {
-  map: MlMap | null
+  map: MlMap
   businesses: Business[]
   visibleIds: Set<string>
   selectedId: string | null
@@ -19,65 +14,65 @@ interface Props {
 }
 
 export function BusinessMarkers({ map, businesses, visibleIds, selectedId, onSelect }: Props) {
-  const markers = useRef(new Map<string, { marker: maplibregl.Marker; el: HTMLButtonElement }>())
-  const onSelectRef = useRef(onSelect)
-  useEffect(() => {
-    onSelectRef.current = onSelect
-  }, [onSelect])
+  const reduced = useReducedMotion()
+  const select = useEffectEvent(onSelect)
+  const visible = useMemo(() => businesses.filter((b) => visibleIds.has(b.id)), [businesses, visibleIds])
 
-  // Cria e remove marcadores quando a lista de negócios da área muda.
   useEffect(() => {
-    if (!map) return
-    const current = markers.current
-    for (const b of businesses) {
-      if (current.has(b.id)) continue
+    if (!visible.length) return
+    const pins = visible.map((business) => {
+      const { id, name, segment, position } = business
       const el = document.createElement('button')
       el.type = 'button'
       el.className = 'biz-marker'
-      el.dataset.id = b.id
-      el.setAttribute('aria-label', `${b.name}, ${SEGMENT_LABEL[b.segment]}`)
+      el.dataset.id = id
       el.innerHTML = `
         <span class="biz-marker__body">
           <span class="biz-marker__pulse"></span>
           <span class="biz-marker__pin">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SEGMENT_ICON[b.segment]}</svg>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SEGMENT_ICON[segment]}</svg>
           </span>
-          <span class="biz-marker__label">${b.name.replace(/</g, '&lt;')}</span>
+          <span class="biz-marker__label"></span>
         </span>`
-      el.addEventListener('click', (ev) => {
-        ev.stopPropagation()
-        onSelectRef.current(b.id)
+      el.querySelector('.biz-marker__label')!.textContent = name
+      el.addEventListener('click', (event) => {
+        event.stopPropagation()
+        if (el.dataset.count && map.getZoom() < 18) {
+          map.easeTo({ center: position, zoom: Math.min(18, map.getZoom() + 2), duration: reduced ? 0 : 300 })
+        } else {
+          select(id)
+        }
       })
-      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(b.position).addTo(map)
-      current.set(b.id, { marker, el })
-    }
-    for (const [id, m] of current) {
-      if (!businesses.some((b) => b.id === id)) {
-        m.marker.remove()
-        current.delete(id)
+      const marker = new Marker({ element: el, anchor: 'bottom' }).setLngLat(position).addTo(map)
+      return { id, marker, el, label: name + ', ' + SEGMENT_LABEL[segment] }
+    })
+
+    function arrange() {
+      const groups = groupPins(pins.map(({ id, marker }) => {
+        const { x, y } = map.project(marker.getLngLat())
+        return { id, x, y }
+      }), selectedId)
+      for (const { id, el, label } of pins) {
+        const group = groups.find((g) => g.id === id)
+        el.hidden = !group
+        if (!group) continue
+        const isCluster = group.count > 1 && id !== selectedId && map.getZoom() < 18
+        if (isCluster) el.dataset.count = String(group.count)
+        else delete el.dataset.count
+        el.classList.add('is-visible')
+        el.classList.toggle('is-selected', id === selectedId)
+        el.setAttribute('aria-label', isCluster ? `Ampliar grupo de ${group.count} locais` : label)
+        el.setAttribute('aria-pressed', String(id === selectedId))
       }
     }
-  }, [map, businesses])
 
-  useEffect(() => {
-    const current = markers.current
+    arrange()
+    map.on('moveend', arrange)
     return () => {
-      for (const m of current.values()) m.marker.remove()
-      current.clear()
+      map.off('moveend', arrange)
+      for (const { marker } of pins) marker.remove()
     }
-  }, [])
-
-  // Visibilidade e seleção: só classes; a câmera não se move.
-  useEffect(() => {
-    for (const [id, { el }] of markers.current) {
-      const visible = visibleIds.has(id)
-      el.classList.toggle('is-visible', visible)
-      el.classList.toggle('is-selected', visible && id === selectedId)
-      el.tabIndex = visible ? 0 : -1
-      el.setAttribute('aria-hidden', String(!visible))
-      el.setAttribute('aria-pressed', String(id === selectedId))
-    }
-  }, [visibleIds, selectedId, businesses])
+  }, [map, visible, selectedId, reduced])
 
   return null
 }

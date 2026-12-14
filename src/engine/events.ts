@@ -41,23 +41,31 @@ const orderId = (e: OperationEvent) => `${e.accountId}|${e.orderOrigin ?? 'manua
 
 export type AddResult = { log: EventLog; event: OperationEvent; created: boolean }
 
-/** Registra um evento. Repetir a mesma chave, ou o mesmo pedido pago, devolve o original. */
-export function addEvent(log: EventLog, e: OperationEvent): AddResult {
+function existingEvent(log: EventLog, e: OperationEvent) {
   const existing = log.byKey.get(e.key)
-  if (existing) return { log, event: existing, created: false }
-  if (e.stage === 'order_paid') {
-    const prevKey = log.orderIndex.get(orderId(e))
-    if (prevKey) return { log, event: log.byKey.get(prevKey)!, created: false }
-  }
-  const byKey = new Map(log.byKey)
-  byKey.set(e.key, e)
-  const orderIndex = new Map(log.orderIndex)
-  if (e.stage === 'order_paid') orderIndex.set(orderId(e), e.key)
-  return { log: { byKey, orderIndex }, event: e, created: true }
+  if (existing || e.stage !== 'order_paid') return existing
+  const key = log.orderIndex.get(orderId(e))
+  return key === undefined ? undefined : log.byKey.get(key)
 }
 
+/** Cada lote copia os índices uma só vez, inclusive ao abrir o histórico no celular. */
 export function addEvents(log: EventLog, events: OperationEvent[]): EventLog {
-  return events.reduce((l, e) => addEvent(l, e).log, log)
+  let result = log
+  for (const e of events) {
+    if (existingEvent(result, e)) continue
+    if (result === log) result = { byKey: new Map(log.byKey), orderIndex: new Map(log.orderIndex) }
+    result.byKey.set(e.key, e)
+    if (e.stage === 'order_paid') result.orderIndex.set(orderId(e), e.key)
+  }
+  return result
+}
+
+/** Registra um evento. Repetir a mesma chave, ou o mesmo pedido pago, devolve o original. */
+export function addEvent(log: EventLog, e: OperationEvent): AddResult {
+  const next = addEvents(log, [e])
+  if (next !== log) return { log: next, event: e, created: true }
+  const event = existingEvent(log, e)!
+  return { log, event, created: false }
 }
 
 interface Scope {

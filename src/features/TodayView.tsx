@@ -125,8 +125,9 @@ export function TodayView(p: Props) {
       {p.product && suggestions === 0 && (
         <div className="empty">
           <p>
-            As sugestões de locais para {p.product.shortName}
-            {p.district ? ` em ${p.district}` : ''} acabaram. Tente uma região vizinha ou troque o produto no rodapé.
+            {p.district
+              ? `Sem outras sugestões para ${p.product.shortName} em ${p.district}. Tente outro bairro ou produto.`
+              : `Escolha um bairro para ver onde divulgar ${p.product.shortName}.`}
           </p>
           {otherDistricts.map((d) => (
             <button key={d} type="button" className="btn-ghost" onClick={() => p.onPickDistrict(d)}>
@@ -154,7 +155,8 @@ export function TodayView(p: Props) {
 
 /** Registro rápido de um pedido ou pergunta de cliente: produto, bairro e o que ela quer. */
 function NewRequest(p: { products: Product[]; districts: string[]; defaultProduct: string | null; onAdd: (productId: string, district: string | null, note: string) => void }) {
-  const [productId, setProductId] = useState(p.defaultProduct ?? p.products[0]?.id ?? '')
+  const [picked, setProductId] = useState<string | null>(null)
+  const productId = picked ?? p.defaultProduct ?? p.products[0]?.id ?? ''
   const [district, setDistrict] = useState('')
   const [note, setNote] = useState('')
   const [done, setDone] = useState(false)
@@ -162,6 +164,7 @@ function NewRequest(p: { products: Product[]; districts: string[]; defaultProduc
     e.preventDefault()
     if (!productId) return
     p.onAdd(productId, district.trim() || null, note)
+    setProductId(null)
     setNote('')
     setDistrict('')
     setDone(true)
